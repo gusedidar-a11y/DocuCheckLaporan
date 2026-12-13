@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuCheck — Validator Otomatis Format Skripsi &amp; Laporan (.docx)</title>
+    <meta name="description" content="Pemeriksa format dokumen .docx (margin, font, spasi, indentasi, struktur bab) & generator template skripsi 100% di browser tanpa unggah ke server.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+                    colors: { brand: { 50: '#eff6ff', 100: '#dbeafe', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 900: '#1e3a8a' } }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; border-radius: 4px; }
+        @media print {
+            body { background-color: #ffffff !important; color: #0f172a !important; font-size: 11pt; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .print-full-width { width: 100% !important; max-width: 100% !important; grid-column: span 12 / span 12 !important; }
+            .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+            .border { border-color: #cbd5e1 !important; }
+            .page-break-inside-avoid { break-inside: avoid; }
+            .overflow-y-auto, .max-h-80, .max-h-96 { max-height: none !important; overflow: visible !important; }
+        }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in-up { animation: fadeInUp 0.25s ease-out both; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <div id="toast-container" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- MODAL PUSAT UNDUH TEMPLATE FORMAT SKRIPSI (.DOCX) -->
+    <div id="template-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print" role="dialog" aria-modal="true" aria-labelledby="template-modal-title">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-fade-in-up">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0">
+                <div>
+                    <h2 id="template-modal-title" class="text-base sm:text-lg font-bold flex items-center gap-2">
+                        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <span>Pusat Unduh Template Format Skripsi (.docx)</span>
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-0.5">Halaman terpisah dengan penomoran otomatis (Romawi tengah bawah &amp; Bab awal tengah bawah / berikutnya kanan atas)</p>
+                </div>
+                <button type="button" onclick="closeTemplateModal()" aria-label="Tutup jendela template" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Pilih Preset Format Dokumen</label>
+                    <div id="template-format-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div>
+                        <label for="tpl-numbering-scheme" class="block text-xs font-bold text-slate-700 mb-1">2. Skema Penomoran Sub-Bab</label>
+                        <select id="tpl-numbering-scheme" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-brand-500 focus:outline-none">
+                            <option value="hierarchical">Hierarki Abjad-Angka (BAB &rarr; A. &rarr; 1. &rarr; a. &rarr; 1) &rarr; a))</option>
+                            <option value="numeric-dot">Numerik Bertitik (BAB &rarr; 1.1 &rarr; 1.1.1)</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col justify-center">
+                        <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="tpl-sync-rules" class="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <span>Sekaligus terapkan preset format ini ke panel <strong>Standar Aturan Penulisan</strong>.</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+                    <p class="font-bold">Struktur Penomoran Halaman Otomatis di Template:</p>
+                    <ul class="list-disc pl-5 space-y-0.5 text-emerald-800">
+                        <li><strong>Halaman Judul (Cover):</strong> Tanpa nomor halaman (terhitung sebagai <em>i</em>).</li>
+                        <li><strong>Pengesahan, Kata Pengantar, Daftar Isi, Daftar Gambar, Daftar Tabel:</strong> Halaman terpisah, penomoran <strong>Romawi kecil (ii–vi) di tengah bawah</strong>.</li>
+                        <li><strong>BAB I–V &amp; Daftar Pustaka:</strong> Section terpisah; <strong>awal bab di tengah bawah</strong>, <strong>halaman berikutnya di kanan atas</strong> (berlanjut).</li>
+                    </ul>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-xl bg-brand-50 border border-brand-200">
+                    <div>
+                        <h3 class="text-sm font-bold text-brand-900">Template Skripsi Lengkap (1 File Utuh)</h3>
+                        <p class="text-xs text-brand-700 mt-0.5">Menggabungkan seluruh 12 bagian dengan <em>section break</em> &amp; <em>page break</em> yang siap pakai.</p>
+                    </div>
+                    <button type="button" onclick="downloadCompleteTemplate()" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>Unduh Lengkap (.docx)</span>
+                    </button>
+                </div>
+
+                <div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">3. Unduh Template Per Halaman / Bagian Terpisah (.docx)</label>
+                            <p class="text-[11px] text-slate-500">Setiap file sudah disetel kertas, margin, font, spasi, dan posisi nomor halaman masing-masing bagian.</p>
+                        </div>
+                        <button type="button" onclick="downloadAllPartsAsZip()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                            <span>Unduh Semua Terpisah (.zip)</span>
+                        </button>
+                    </div>
+                    <div id="template-parts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Aplikasi -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0" aria-hidden="true">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">DocuCheck</h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">100% Lokal &amp; Privat</span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">Sistem Deteksi &amp; Audit Format Skripsi / Laporan (.docx)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" onclick="loadDemoAnalysis()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Lihat Contoh (Demo)</span>
+                </button>
+                <button type="button" onclick="openTemplateModal()" id="btn-template" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <span>Unduh Template Format</span>
+                </button>
+                <button type="button" onclick="toggleMobileRules()" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Aturan</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner Peringatan Offline -->
+    <div id="jszip-warning" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-3 text-amber-800 text-sm no-print">
+        <div class="max-w-7xl mx-auto flex items-center gap-2">
+            <svg class="w-5 h-5 shrink-0 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span><strong>Peringatan Koneksi:</strong> Library <code>JSZip</code> belum termuat karena perangkat sedang offline. Pastikan terhubung ke internet atau gunakan tombol <strong>Lihat Contoh (Demo)</strong>.</span>
+        </div>
+    </div>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- KOLOM KIRI: Panel Pengaturan Aturan Baku -->
+            <aside id="rules-panel" class="hidden lg:block lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
+                <div class="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between">
+                    <div>
+                        <h2 class="font-semibold text-base flex items-center gap-2">
+                            <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                            Standar Aturan Penulisan
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-0.5">Ubah, ekspor, atau impor pedoman kampus</p>
+                    </div>
+                    <button type="button" onclick="resetRulesToDefault()" title="Kembalikan ke Standar 4-4-3-3" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">Reset 4-4-3-3</button>
+                </div>
+
+                <!-- Baris Ekspor / Impor Aturan (.json) -->
+                <div class="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold text-slate-500">Bagikan Standar:</span>
+                    <div class="flex items-center gap-1.5">
+                        <input type="file" id="import-rules-input" accept=".json,application/json" class="hidden" onchange="importRulesJson(event)">
+                        <button type="button" onclick="document.getElementById('import-rules-input').click()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                            <span>Impor .json</span>
+                        </button>
+                        <button type="button" onclick="exportRulesJson()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Ekspor .json</span>
+                        </button>
+                    </div>
+                </div>
+
+                <form id="rules-form" class="p-4 sm:p-5 space-y-5 max-h-[calc(100vh-14.5rem)] overflow-y-auto">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" for="rule-paper-size">1. Ukuran Kertas Wajib</label>
+                        <select id="rule-paper-size" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
+                            <option value="A4">A4 (21.0 cm × 29.7 cm) — Standar Nasional</option>
+                            <option value="LETTER">Letter / Kuarto (21.59 cm × 27.94 cm)</option>
+                            <option value="F4">F4 / Folio (21.5 cm × 33.0 cm)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">2. Margin Halaman (cm)</label>
+                            <span class="text-[11px] text-slate-400">Toleransi ±0.15 cm</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="block text-xs text-slate-600 mb-1" for="rule-margin-top">Margin Atas</label><input type="number" step="0.1" min="0.5" max="10" id="rule-margin-top" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none"></div>
+                            <div><label class="block text-xs text-slate-600 mb-1" for="rule-margin-left">Margin Kiri</label><input type="number" step="0.1" min="0.5" max="10" id="rule-margin-left" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none"></div>
+                            <div><label class="block text-xs text-slate-600 mb-1" for="rule-margin-bottom">Margin Bawah</label><input type="number" step="0.1" min="0.5" max="10" id="rule-margin-bottom" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none"></div>
+                            <div><label class="block text-xs text-slate-600 mb-1" for="rule-margin-right">Margin Kanan</label><input type="number" step="0.1" min="0.5" max="10" id="rule-margin-right" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">3. Tipografi &amp; Paragraf Isi</label>
+                        <div class="space-y-3">
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="col-span-2">
+                                    <label class="block text-xs text-slate-600 mb-1" for="rule-font-family">Jenis Font Utama</label>
+                                    <select id="rule-font-family" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm focus:border-brand-500 focus:bg-white focus:outline-none">
+                                        <option value="Times New Roman">Times New Roman</option>
+                                        <option value="Arial">Arial</option>
+                                        <option value="Calibri">Calibri</option>
+                                        <option value="Georgia">Georgia</option>
+                                        <option value="Garamond">Garamond</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1" for="rule-font-size">Ukuran (pt)</label>
+                                    <input type="number" step="0.5" min="8" max="20" id="rule-font-size" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1" for="rule-line-spacing">Spasi Baris</label>
+                                    <select id="rule-line-spacing" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm focus:border-brand-500 focus:bg-white focus:outline-none">
+                                        <option value="1.0">1.0 (Single)</option>
+                                        <option value="1.15">1.15</option>
+                                        <option value="1.5">1.5 Spasi</option>
+                                        <option value="2.0">2.0 (Double)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1" for="rule-alignment">Perataan Paragraf</label>
+                                    <select id="rule-alignment" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm focus:border-brand-500 focus:bg-white focus:outline-none">
+                                        <option value="both">Rata Kanan-Kiri (Justify)</option>
+                                        <option value="left">Rata Kiri (Align Left)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">4. Standar Indentansi (cm)</label>
+                            <span class="text-[11px] text-slate-400">Toleransi ±0.10 cm</span>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs text-slate-600" for="rule-indent-first">Baris Pertama (First Line)</label>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="setQuickFirstLine(1.0)" class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-300 hover:border-brand-500 text-slate-600 cursor-pointer">1.0 cm</button>
+                                    <button type="button" onclick="setQuickFirstLine(1.27)" class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-300 hover:border-brand-500 text-slate-600 cursor-pointer">1.27 cm</button>
+                                </div>
+                            </div>
+                            <input type="number" step="0.01" min="0" max="5" id="rule-indent-first" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div><label class="block text-xs text-slate-600 mb-1" for="rule-indent-left">Indentasi Kiri</label><input type="number" step="0.1" min="0" max="5" id="rule-indent-left" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none"></div>
+                            <div><label class="block text-xs text-slate-600 mb-1" for="rule-indent-right">Indentasi Kanan</label><input type="number" step="0.1" min="0" max="5" id="rule-indent-right" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none"></div>
+                        </div>
+                        <div class="pt-1 border-t border-slate-200/80 space-y-1.5">
+                            <p class="text-[11px] font-semibold text-slate-500">Pengecualian Cerdas (Abaikan):</p>
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"><input type="checkbox" id="rule-ignore-list-indent" class="rounded border-slate-300 text-brand-600"><span>Item Daftar / Numbering (<code class="font-mono text-[10px]">w:numPr</code>)</span></label>
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"><input type="checkbox" id="rule-ignore-table-indent" class="rounded border-slate-300 text-brand-600"><span>Paragraf di dalam Tabel (<code class="font-mono text-[10px]">w:tc</code>)</span></label>
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"><input type="checkbox" id="rule-ignore-heading-indent" class="rounded border-slate-300 text-brand-600"><span>Judul Bab, Sub-bab &amp; Teks Rata Tengah</span></label>
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"><input type="checkbox" id="rule-ignore-bib-indent" class="rounded border-slate-300 text-brand-600"><span>Entri Daftar Pustaka (Hanging Indent)</span></label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" for="rule-min-words">5. Batas Minimal Jumlah Kata</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" step="100" min="0" max="100000" id="rule-min-words" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono focus:border-brand-500 focus:outline-none">
+                            <span class="text-xs text-slate-500 shrink-0">kata total</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500" for="rule-required-chapters">6. Struktur Bab / Bagian Wajib</label>
+                            <span class="text-[11px] text-slate-400">1 baris = 1 bagian</span>
+                        </div>
+                        <textarea id="rule-required-chapters" rows="6" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono leading-relaxed focus:border-brand-500 focus:outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500" for="rule-forbidden-words">7. Kata Non-Baku / Terlarang</label>
+                            <span class="text-[11px] text-slate-400">Pisahkan dengan koma</span>
+                        </div>
+                        <textarea id="rule-forbidden-words" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono leading-relaxed focus:border-brand-500 focus:outline-none"></textarea>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600" for="rule-validate-numbering">8. Penomoran Hierarkis Bab &amp; Sub-bab</label>
+                        <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="rule-validate-numbering" class="mt-0.5 rounded border-slate-300 text-brand-600">
+                            <span>Validasi pola: <span class="font-mono text-[11px] text-brand-700">BAB I &rarr; A. &rarr; 1. &rarr; a. &rarr; 1) &rarr; a)</span> (deteksi lompat level &amp; urutan).</span>
+                        </label>
+                        <div class="flex items-center gap-2 pt-1 text-[11px] text-slate-600">
+                            <label for="rule-numbering-tab" class="shrink-0">Lebar 1 tab:</label>
+                            <input id="rule-numbering-tab" type="number" step="0.05" min="0.5" max="3" value="1.27" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-slate-700 font-mono text-[11px]">
+                            <span class="text-slate-400">cm (A.=0, 1.=1 tab, dst.)</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 sticky bottom-0 bg-white pb-1">
+                        <button type="button" onclick="applyRulesAndReEvaluate(true)" class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span>Simpan &amp; Terapkan Aturan</span>
+                        </button>
+                    </div>
+                </form>
+            </aside>
+
+            <!-- KOLOM KANAN: Area Unggah & Hasil Audit -->
+            <section class="lg:col-span-8 space-y-6 print-full-width">
+                <div id="upload-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 no-print">
+                    <div id="drop-zone" role="button" tabindex="0" aria-label="Unggah file Word docx — klik atau tekan Enter untuk memilih file" class="border-2 border-dashed border-slate-300 hover:border-brand-500 bg-slate-50/70 hover:bg-brand-50/30 rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer group focus:border-brand-500 outline-none">
+                        <input type="file" id="file-input" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" aria-hidden="true">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-100 text-brand-600 group-hover:scale-105 transition-transform flex items-center justify-center mb-4" aria-hidden="true">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Seret &amp; Lepas File Word (<span class="text-brand-600 font-mono">.docx</span>) di Sini</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto">Atau klik area ini untuk memilih file skripsi, tugas akhir, maupun laporan PKL dari perangkat Anda.</p>
+                        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+                            <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs sm:text-sm font-semibold shadow-sm group-hover:bg-brand-700 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                Pilih File .docx
+                            </span>
+                            <span class="text-xs text-slate-400 flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                File diproses 100% di browser Anda
+                            </span>
+                        </div>
+                    </div>
+
+                    <div id="loading-indicator" class="hidden mt-4 p-4 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-center gap-3" role="status" aria-live="polite">
+                        <svg class="animate-spin h-5 w-5 text-brand-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
+                        <span class="text-sm font-medium text-brand-900">Membaca struktur XML dokumen Word &amp; memvalidasi format...</span>
+                    </div>
+                </div>
+
+                <!-- Placeholder -->
+                <div id="empty-state" class="bg-white rounded-2xl border border-slate-200 p-8 text-center no-print">
+                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3" aria-hidden="true">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </div>
+                    <h4 class="text-sm font-semibold text-slate-800">Belum Ada Dokumen yang Diaudit</h4>
+                    <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Unggah file <code class="font-mono bg-slate-100 px-1 rounded">.docx</code> Anda di atas untuk memeriksa margin, font, spasi, indentasi, struktur bab, hingga kata tidak baku — atau unduh template resmi siap pakai.</p>
+                    <div class="mt-4">
+                        <button type="button" onclick="openTemplateModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>Buka Pusat Unduh Template (.docx)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DASBOR HASIL AUDIT -->
+                <div id="results-dashboard" class="hidden space-y-6">
+                    <div class="hidden print-only border-b-2 border-slate-800 pb-4 mb-4">
+                        <h1 class="text-xl font-bold text-slate-900">LAPORAN HASIL VALIDASI FORMAT DOKUMEN (.DOCX)</h1>
+                        <p class="text-xs text-slate-600">Dicetak melalui DocuCheck pada <span id="print-timestamp"></span></p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 page-break-inside-avoid">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span id="demo-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 border border-purple-200">MODE SIMULASI / DEMO</span>
+                                    <span id="status-badge-header" class="px-2.5 py-0.5 rounded-full text-xs font-semibold">-</span>
+                                </div>
+                                <h2 id="res-filename" class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5 truncate" title="">nama_file_skripsi.docx</h2>
+                                <p id="res-subtitle" class="text-xs text-slate-500 mt-0.5">Dianalisis terhadap standar aturan penulisan aktif</p>
+                            </div>
+
+                            <div class="flex items-center gap-2 shrink-0 no-print flex-wrap">
+                                <button type="button" onclick="reAnalyzeCurrentFile()" id="btn-reanalyze" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"><span>Uji Ulang Aturan</span></button>
+                                <button type="button" onclick="copyTextSummary()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"><span>Salin Ringkasan</span></button>
+                                <button type="button" onclick="generateAnnotatedDocx()" id="btn-annotate" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer"><span class="btn-label">Unduh .docx Berkomentar</span></button>
+                                <button type="button" onclick="generateAutoFixedDocx()" id="btn-autofix" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer"><span class="btn-label">Unduh .docx Versi Perbaikan</span></button>
+                                <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-slate-800 hover:bg-slate-900 shadow-sm transition cursor-pointer"><span>Cetak / PDF</span></button>
+                                <button type="button" onclick="clearResults()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 transition cursor-pointer"><span>Hapus</span></button>
+                            </div>
+                        </div>
+
+                        <div id="comment-revision-banner" class="hidden mt-3 p-3 rounded-xl border border-brand-200 bg-brand-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+                            <div class="flex items-start gap-2 text-xs text-brand-900"><span class="text-base shrink-0">💬</span><span id="comment-revision-text"></span></div>
+                            <button type="button" onclick="generateAnnotatedDocx()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 transition cursor-pointer">Perbarui Status Komentar</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 pt-5 items-center">
+                            <div class="md:col-span-4 bg-slate-50 rounded-2xl p-4 border border-slate-200/80 flex items-center gap-4">
+                                <div class="relative w-20 h-20 shrink-0 flex items-center justify-center" aria-hidden="true">
+                                    <svg class="w-20 h-20 -rotate-90" viewBox="0 0 36 36">
+                                        <path class="text-slate-200" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                        <path id="score-ring" class="text-emerald-500 transition-all duration-700" stroke-dasharray="0, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                    </svg>
+                                    <span id="res-score-text" class="absolute text-lg font-extrabold text-slate-900">0%</span>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Skor Kepatuhan</p>
+                                    <p id="res-score-verdict" class="text-base font-bold text-slate-900 mt-0.5">-</p>
+                                    <p id="res-passed-count" class="text-xs text-slate-500 mt-0.5">0 dari 0 kriteria lolos</p>
+                                </div>
+                            </div>
+
+                            <div class="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Total Kata</p><p id="stat-words" class="text-lg font-bold text-slate-900 font-mono mt-1">0</p><p id="stat-pages-est" class="text-[11px] text-slate-400 mt-0.5">~0 halaman</p></div>
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Paragraf Isi</p><p id="stat-paragraphs" class="text-lg font-bold text-slate-900 font-mono mt-1">0</p><p class="text-[11px] text-slate-400 mt-0.5">paragraf naratif</p></div>
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Ukuran Kertas</p><p id="stat-paper" class="text-sm font-bold text-slate-900 font-mono mt-1.5">-</p><p id="stat-paper-dim" class="text-[11px] text-slate-400 mt-0.5">- × - cm</p></div>
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Margin (A-Ki-B-Ka)</p><p id="stat-margins" class="text-sm font-bold text-slate-900 font-mono mt-1.5">-</p><p class="text-[11px] text-slate-400 mt-0.5">satuan cm</p></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-semibold text-slate-600">Font Terdeteksi di Dokumen:</span>
+                            <div id="stat-fonts-list" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden page-break-inside-avoid">
+                        <div class="px-5 py-4 border-b border-slate-200">
+                            <h3 class="font-bold text-slate-900 text-base">Tabel Hasil Audit &amp; Validasi Aturan</h3>
+                            <p class="text-xs text-slate-500">Perbandingan antara standar aturan baku dengan isi file Word</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3 px-4">Kategori &amp; Parameter</th>
+                                        <th class="py-3 px-4">Standar Wajib</th>
+                                        <th class="py-3 px-4">Terdeteksi di File</th>
+                                        <th class="py-3 px-4 text-center">Status</th>
+                                        <th class="py-3 px-4">Keterangan / Catatan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="audit-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 page-break-inside-avoid">
+                        <div class="flex items-center justify-between mb-4">
+                            <div><h3 class="font-bold text-slate-900 text-base">Kelengkapan Struktur Bab / Bagian Wajib</h3><p class="text-xs text-slate-500">Pencocokan judul bab &amp; bagian wajib di dalam isi dokumen</p></div>
+                            <span id="chapter-summary-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">0 / 0 Ditemukan</span>
+                        </div>
+                        <div id="chapters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden page-break-inside-avoid">
+                        <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="font-bold text-slate-900 text-base">Struktur Penomoran Bab &amp; Sub-bab</h3>
+                                    <span id="numbering-scheme-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">-</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">Hierarki yang diharapkan: BAB &rarr; A. &rarr; 1. &rarr; a. &rarr; 1) &rarr; a)</p>
+                            </div>
+                            <span id="numbering-anomaly-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 shrink-0">0 Anomali</span>
+                        </div>
+                        <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-5">
+                            <div><p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Kerangka Penomoran Terdeteksi</p><div id="numbering-outline" class="space-y-1 max-h-96 overflow-y-auto pr-1 text-xs font-mono"></div></div>
+                            <div><p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Anomali &amp; Ketidaksesuaian</p><div id="numbering-findings" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden page-break-inside-avoid">
+                        <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-slate-900 text-base">Laporan Rinci Ketidaksesuaian Indentansi</h3>
+                                    <span id="indent-mismatch-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0 Paragraf</span>
+                                </div>
+                                <p id="indent-report-subtitle" class="text-xs text-slate-500 mt-0.5">Daftar paragraf naratif yang indentasinya tidak sesuai standar</p>
+                            </div>
+                            <div class="flex items-center gap-2 no-print">
+                                <label for="indent-filter-select" class="text-xs text-slate-500 shrink-0">Filter:</label>
+                                <select id="indent-filter-select" onchange="filterIndentReportTable()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-brand-500 focus:outline-none">
+                                    <option value="ALL">Semua Kesalahan</option>
+                                    <option value="NO_FIRST_LINE">Tanpa Indentasi Baris Pertama</option>
+                                    <option value="WRONG_FIRST_LINE">Kedalaman Baris Pertama Salah</option>
+                                    <option value="HANGING">Menggunakan Hanging Indent</option>
+                                    <option value="LEFT_RIGHT">Indentasi Kiri / Kanan Bergeser</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="indent-report-content"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 page-break-inside-avoid">
+                            <div class="flex items-center justify-between mb-3">
+                                <div><h3 class="font-bold text-slate-900 text-base">Temuan Kata Non-Baku / Terlarang</h3><p class="text-xs text-slate-500">Kata ganti orang pertama atau singkatan tidak baku</p></div>
+                                <span id="forbidden-count-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">0 Temuan</span>
+                            </div>
+                            <div id="forbidden-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 page-break-inside-avoid">
+                            <div class="flex items-center justify-between mb-3">
+                                <div><h3 class="font-bold text-slate-900 text-base">Sampel Ketidaksesuaian Font / Ukuran</h3><p class="text-xs text-slate-500">Maksimal 15 cuplikan paragraf pertama</p></div>
+                                <span id="font-mismatch-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">0 Paragraf</span>
+                            </div>
+                            <div id="font-mismatch-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer dengan Nomor Versi -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print mt-auto">
+        <p class="flex flex-wrap items-center justify-center gap-2">
+            <span><strong>DocuCheck Skripsi &amp; Laporan</strong></span>
+            <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold border border-slate-200">v2.2.0</span>
+            <span>— Pemeriksaan &amp; Pembuatan Template XML (.docx) 100% Client-Side Tanpa Unggah ke Server.</span>
+        </p>
+    </footer>
+
+    <script>
+        const APP_VERSION = 'v2.2.0';
+        const STORAGE_KEY = 'docucheck_rules_v2';
+
+        const DEFAULT_RULES = {
+            paperSize: 'A4',
+            marginTop: 4.0, marginLeft: 4.0, marginBottom: 3.0, marginRight: 3.0,
+            fontFamily: 'Times New Roman', fontSize: 12, lineSpacing: 1.5, alignment: 'both',
+            indentFirstLine: 1.27, indentLeft: 0.0, indentRight: 0.0,
+            ignoreListIndent: true, ignoreTableIndent: true, ignoreHeadingIndent: true, ignoreBibIndent: true,
+            minWords: 3000,
+            requiredChapters: [
+                'HALAMAN PENGESAHAN', 'KATA PENGANTAR', 'DAFTAR ISI',
+                'BAB I PENDAHULUAN', 'BAB II TINJAUAN PUSTAKA', 'BAB III METODOLOGI',
+                'BAB IV HASIL DAN PEMBAHASAN', 'BAB V PENUTUP', 'DAFTAR PUSTAKA'
+            ],
+            forbiddenWords: ['saya', 'aku', 'kamu', 'kita', 'gak', 'nggak', 'yg', 'dgn', 'utk', 'krn'],
+            validateNumbering: true,
+            numberingTabCm: 1.27
+        };
+
+        const PAPER_DIMENSIONS = {
+            'A4': { name: 'A4', widthCm: 21.0, heightCm: 29.7 },
+            'LETTER': { name: 'Letter / Kuarto', widthCm: 21.59, heightCm: 27.94 },
+            'F4': { name: 'F4 / Folio', widthCm: 21.5, heightCm: 33.0 }
+        };
+
+        const TEMPLATE_FORMATS = [
+            { id: 'nasional-tnr', name: 'Format 1: Standar Nasional', badge: 'Direkomendasikan', desc: 'A4 · Margin 4-4-3-3 cm · TNR 12 pt · 1.5 spasi · Indent 1.27 cm', rules: { paperSize: 'A4', marginTop: 4.0, marginLeft: 4.0, marginBottom: 3.0, marginRight: 3.0, fontFamily: 'Times New Roman', fontSize: 12, lineSpacing: 1.5, alignment: 'both', indentFirstLine: 1.27, numberingTabCm: 1.27 } },
+            { id: 'teknik-calibri', name: 'Format 2: Modern / Teknik', badge: 'Ringkas', desc: 'A4 · Margin 3-4-3-3 cm · Calibri 11 pt · 1.15 spasi · Indent 1.0 cm', rules: { paperSize: 'A4', marginTop: 3.0, marginLeft: 4.0, marginBottom: 3.0, marginRight: 3.0, fontFamily: 'Calibri', fontSize: 11, lineSpacing: 1.15, alignment: 'both', indentFirstLine: 1.0, numberingTabCm: 1.0 } },
+            { id: 'folio-f4', name: 'Format 3: Kertas Folio / F4', badge: 'F4', desc: 'F4 (21.5×33 cm) · Margin 4-4-3-3 cm · TNR 12 pt · 1.5 spasi', rules: { paperSize: 'F4', marginTop: 4.0, marginLeft: 4.0, marginBottom: 3.0, marginRight: 3.0, fontFamily: 'Times New Roman', fontSize: 12, lineSpacing: 1.5, alignment: 'both', indentFirstLine: 1.27, numberingTabCm: 1.27 } },
+            { id: 'kuarto-double', name: 'Format 4: Kuarto / Spasi 2.0', badge: 'Double', desc: 'Letter · Margin 4-4-3-3 cm · TNR 12 pt · 2.0 spasi · Indent 1.27 cm', rules: { paperSize: 'LETTER', marginTop: 4.0, marginLeft: 4.0, marginBottom: 3.0, marginRight: 3.0, fontFamily: 'Times New Roman', fontSize: 12, lineSpacing: 2.0, alignment: 'both', indentFirstLine: 1.27, numberingTabCm: 1.27 } },
+            { id: 'custom-active', name: 'Format 5: Aturan Panel Kiri', badge: 'Kustom', desc: 'Mengikuti seluruh pengaturan aktif pada panel Standar Aturan Penulisan', rules: null }
+        ];
+
+        const TEMPLATE_PARTS = [
+            { id: '01_Halaman_Judul', title: '01. Halaman Judul (Cover)', pageRule: 'Tanpa nomor halaman' },
+            { id: '02_Halaman_Pengesahan', title: '02. Halaman Pengesahan', pageRule: 'Romawi tengah bawah (ii)' },
+            { id: '03_Kata_Pengantar', title: '03. Kata Pengantar', pageRule: 'Romawi tengah bawah (iii)' },
+            { id: '04_Daftar_Isi', title: '04. Daftar Isi', pageRule: 'Romawi tengah bawah (iv)' },
+            { id: '05_Daftar_Gambar', title: '05. Daftar Gambar', pageRule: 'Romawi tengah bawah (v)' },
+            { id: '06_Daftar_Tabel', title: '06. Daftar Tabel', pageRule: 'Romawi tengah bawah (vi)' },
+            { id: '07_BAB_I_Pendahuluan', title: '07. BAB I Pendahuluan', pageRule: 'Awal tengah bawah · Hal 2+ kanan atas' },
+            { id: '08_BAB_II_Tinjauan_Pustaka', title: '08. BAB II Tinjauan Pustaka', pageRule: 'Awal tengah bawah · Hal 2+ kanan atas' },
+            { id: '09_BAB_III_Metodologi', title: '09. BAB III Metodologi', pageRule: 'Awal tengah bawah · Hal 2+ kanan atas' },
+            { id: '10_BAB_IV_Hasil_Pembahasan', title: '10. BAB IV Hasil & Pembahasan', pageRule: 'Awal tengah bawah · Hal 2+ kanan atas' },
+            { id: '11_BAB_V_Penutup', title: '11. BAB V Penutup', pageRule: 'Awal tengah bawah · Hal 2+ kanan atas' },
+            { id: '12_Daftar_Pustaka', title: '12. Daftar Pustaka', pageRule: 'Awal tengah bawah · Hal 2+ kanan atas' }
+        ];
+
+        const MAX_FILE_BYTES = 50 * 1024 * 1024;
+        const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+        const DC_REL_COMMENTS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments';
+        const DC_CT_COMMENTS = 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml';
+
+        let activeRules = loadRules();
+        let lastExtractedData = null;
+        let lastIsDemo = false;
+        let lastUploadedFile = null; // Hemat RAM: simpan handle File, bukan salinan ArrayBuffer
+        let lastFileName = '';
+        let lastReport = null;
+        let lastExistingComments = [];
+        let currentIndentFindings = [];
+        let selectedTemplateFormatId = 'nasional-tnr';
+
+        function loadRules() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) return { ...DEFAULT_RULES, ...JSON.parse(saved) };
+            } catch (e) {}
+            return { ...DEFAULT_RULES };
+        }
+
+        function setQuickFirstLine(v) { document.getElementById('rule-indent-first').value = v; }
+
+        function selectLineSpacingOption(val) {
+            const select = document.getElementById('rule-line-spacing');
+            const target = Number(val);
+            for (const opt of select.options) {
+                if (parseFloat(opt.value) === target) { select.value = opt.value; return; }
+            }
+            select.value = String(val);
+        }
+
+        function populateRulesForm(r) {
+            document.getElementById('rule-paper-size').value = r.paperSize;
+            document.getElementById('rule-margin-top').value = r.marginTop;
+            document.getElementById('rule-margin-left').value = r.marginLeft;
+            document.getElementById('rule-margin-bottom').value = r.marginBottom;
+            document.getElementById('rule-margin-right').value = r.marginRight;
+            document.getElementById('rule-font-family').value = r.fontFamily;
+            document.getElementById('rule-font-size').value = r.fontSize;
+            selectLineSpacingOption(r.lineSpacing);
+            document.getElementById('rule-alignment').value = r.alignment;
+            document.getElementById('rule-indent-first').value = r.indentFirstLine;
+            document.getElementById('rule-indent-left').value = r.indentLeft;
+            document.getElementById('rule-indent-right').value = r.indentRight;
+            document.getElementById('rule-ignore-list-indent').checked = r.ignoreListIndent !== false;
+            document.getElementById('rule-ignore-table-indent').checked = r.ignoreTableIndent !== false;
+            document.getElementById('rule-ignore-heading-indent').checked = r.ignoreHeadingIndent !== false;
+            document.getElementById('rule-ignore-bib-indent').checked = r.ignoreBibIndent !== false;
+            document.getElementById('rule-min-words').value = r.minWords;
+            document.getElementById('rule-required-chapters').value = r.requiredChapters.join('\n');
+            document.getElementById('rule-forbidden-words').value = r.forbiddenWords.join(', ');
+            document.getElementById('rule-validate-numbering').checked = r.validateNumbering !== false;
+            document.getElementById('rule-numbering-tab').value = r.numberingTabCm != null ? r.numberingTabCm : 1.27;
+        }
+
+        function syncRulesFromForm() {
+            const rawChapters = document.getElementById('rule-required-chapters').value.split('\n').map(l => l.trim()).filter(Boolean);
+            const rawForbidden = document.getElementById('rule-forbidden-words').value.split(',').map(w => w.trim().toLowerCase()).filter(Boolean);
+            const pFirst = parseFloat(document.getElementById('rule-indent-first').value);
+            const pLeft = parseFloat(document.getElementById('rule-indent-left').value);
+            const pRight = parseFloat(document.getElementById('rule-indent-right').value);
+            const pMinWords = parseInt(document.getElementById('rule-min-words').value, 10);
+
+            activeRules = {
+                paperSize: document.getElementById('rule-paper-size').value,
+                marginTop: parseFloat(document.getElementById('rule-margin-top').value) || 4.0,
+                marginLeft: parseFloat(document.getElementById('rule-margin-left').value) || 4.0,
+                marginBottom: parseFloat(document.getElementById('rule-margin-bottom').value) || 3.0,
+                marginRight: parseFloat(document.getElementById('rule-margin-right').value) || 3.0,
+                fontFamily: document.getElementById('rule-font-family').value,
+                fontSize: parseFloat(document.getElementById('rule-font-size').value) || 12,
+                lineSpacing: parseFloat(document.getElementById('rule-line-spacing').value) || 1.5,
+                alignment: document.getElementById('rule-alignment').value,
+                indentFirstLine: isNaN(pFirst) ? 1.27 : pFirst,
+                indentLeft: isNaN(pLeft) ? 0.0 : pLeft,
+                indentRight: isNaN(pRight) ? 0.0 : pRight,
+                ignoreListIndent: document.getElementById('rule-ignore-list-indent').checked,
+                ignoreTableIndent: document.getElementById('rule-ignore-table-indent').checked,
+                ignoreHeadingIndent: document.getElementById('rule-ignore-heading-indent').checked,
+                ignoreBibIndent: document.getElementById('rule-ignore-bib-indent').checked,
+                minWords: isNaN(pMinWords) ? 0 : pMinWords,
+                requiredChapters: rawChapters,
+                forbiddenWords: rawForbidden,
+                validateNumbering: document.getElementById('rule-validate-numbering').checked,
+                numberingTabCm: parseFloat(document.getElementById('rule-numbering-tab').value) || 1.27
+            };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
+        }
+
+        function applyRulesAndReEvaluate(showNotification = true) {
+            syncRulesFromForm();
+            if (showNotification) showToast('Pengaturan aturan & indentansi berhasil disimpan.', 'success');
+            if (lastExtractedData) {
+                const report = evaluateAgainstRules(lastExtractedData, activeRules);
+                lastReport = report;
+                renderAuditDashboard(report, lastIsDemo);
+            }
+        }
+
+        function resetRulesToDefault() {
+            activeRules = { ...DEFAULT_RULES };
+            populateRulesForm(activeRules);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
+            showToast('Aturan dikembalikan ke standar skripsi 4-4-3-3 cm.', 'info');
+            if (lastExtractedData) {
+                const report = evaluateAgainstRules(lastExtractedData, activeRules);
+                lastReport = report;
+                renderAuditDashboard(report, lastIsDemo);
+            }
+        }
+
+        function exportRulesJson() {
+            syncRulesFromForm();
+            const payload = { app: 'DocuCheck', version: APP_VERSION, exportedAt: new Date().toISOString(), rules: activeRules };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            triggerDownload(blob, `docucheck-aturan-${activeRules.paperSize.toLowerCase()}.json`);
+            showToast('File aturan (.json) diekspor dan siap dibagikan ke mahasiswa.', 'success');
+        }
+
+        async function importRulesJson(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+                const parsed = JSON.parse(await file.text());
+                const src = parsed && typeof parsed.rules === 'object' ? parsed.rules : parsed;
+                if (!src || typeof src !== 'object' || (!src.paperSize && !src.fontFamily && src.marginTop === undefined)) {
+                    throw new Error('Struktur file JSON tidak dikenali sebagai aturan DocuCheck.');
+                }
+                const merged = { ...DEFAULT_RULES, ...src };
+                if (!Array.isArray(merged.requiredChapters)) merged.requiredChapters = [...DEFAULT_RULES.requiredChapters];
+                if (!Array.isArray(merged.forbiddenWords)) merged.forbiddenWords = [...DEFAULT_RULES.forbiddenWords];
+                activeRules = merged;
+                populateRulesForm(activeRules);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
+                if (lastExtractedData) {
+                    const report = evaluateAgainstRules(lastExtractedData, activeRules);
+                    lastReport = report;
+                    renderAuditDashboard(report, lastIsDemo);
+                }
+                showToast(`Aturan berhasil diimpor dari "${file.name}".`, 'success');
+            } catch (err) {
+                showToast(`Gagal mengimpor aturan: ${err.message || 'File JSON rusak.'}`, 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function applyPresetFromUrlParam() {
+            try {
+                const p = new URLSearchParams(window.location.search).get('preset');
+                if (!p) return;
+                const map = { nasional: 'nasional-tnr', teknik: 'teknik-calibri', folio: 'folio-f4', f4: 'folio-f4', kuarto: 'kuarto-double' };
+                const fmtId = map[p.toLowerCase()] || p;
+                const found = TEMPLATE_FORMATS.find(f => f.id === fmtId && f.rules);
+                if (found) {
+                    activeRules = { ...activeRules, ...found.rules };
+                    populateRulesForm(activeRules);
+                    showToast(`Preset aturan "${found.name}" diterapkan dari tautan.`, 'info');
+                }
+            } catch (e) {}
+        }
+
+        function toggleMobileRules() {
+            const panel = document.getElementById('rules-panel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) panel.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ==================== PARSING & EKSTRAKSI XML (.DOCX) ====================
+        function twipsToCm(twips) {
+            if (twips === null || twips === undefined || twips === '' || isNaN(twips)) return 0;
+            return parseFloat(((parseInt(twips, 10) / 1440) * 2.54).toFixed(2));
+        }
+        function cmToTwips(cm) { return Math.round((parseFloat(cm) * 1440) / 2.54); }
+        function getWAttr(el, attrName) { return el ? (el.getAttribute('w:' + attrName) || el.getAttributeNS(W_NS, attrName) || el.getAttribute(attrName)) : null; }
+        function getWElements(parent, localName) {
+            if (!parent) return [];
+            const byNs = parent.getElementsByTagNameNS(W_NS, localName);
+            return (byNs && byNs.length > 0) ? Array.from(byNs) : Array.from(parent.getElementsByTagName('w:' + localName));
+        }
+        function isInsideTableCell(el) {
+            let curr = el ? el.parentNode : null;
+            while (curr) {
+                const name = (curr.localName || curr.nodeName || '').toLowerCase();
+                if (name === 'tc' || name === 'w:tc') return true;
+                curr = curr.parentNode;
+            }
+            return false;
+        }
+        function parseIndentFromPPr(pPr) {
+            if (!pPr) return null;
+            const indEl = getWElements(pPr, 'ind')[0];
+            if (!indEl) return null;
+            const rawFirst = getWAttr(indEl, 'firstLine'), rawHang = getWAttr(indEl, 'hanging');
+            const rawLeft = getWAttr(indEl, 'left') ?? getWAttr(indEl, 'start');
+            const rawRight = getWAttr(indEl, 'right') ?? getWAttr(indEl, 'end');
+            return {
+                hasFirstLine: rawFirst !== null, firstLineCm: rawFirst !== null ? twipsToCm(rawFirst) : null,
+                hasHanging: rawHang !== null, hangingCm: rawHang !== null ? twipsToCm(rawHang) : null,
+                hasLeft: rawLeft !== null, leftCm: rawLeft !== null ? twipsToCm(rawLeft) : null,
+                hasRight: rawRight !== null, rightCm: rawRight !== null ? twipsToCm(rawRight) : null
+            };
+        }
+        function buildThemeFontMap(themeXml) {
+            const map = { majorLatin: null, minorLatin: null };
+            if (!themeXml) return map;
+            const getA = (parent, name) => {
+                if (!parent) return null;
+                const byNs = parent.getElementsByTagNameNS(A_NS, name);
+                if (byNs && byNs.length > 0) return byNs[0];
+                const byTag = parent.getElementsByTagName('a:' + name);
+                return byTag && byTag.length > 0 ? byTag[0] : null;
+            };
+            const fs = getA(themeXml, 'fontScheme');
+            if (!fs) return map;
+            const mj = getA(fs, 'majorFont'), mn = getA(fs, 'minorFont');
+            if (mj) { const l = getA(mj, 'latin'); if (l) map.majorLatin = l.getAttribute('typeface') || null; }
+            if (mn) { const l = getA(mn, 'latin'); if (l) map.minorLatin = l.getAttribute('typeface') || null; }
+            return map;
+        }
+        function resolveThemeFont(val, themeMap) {
+            if (!val) return null;
+            const v = String(val).toLowerCase();
+            if (v === 'minorhansi' || v === 'minorascii') return themeMap.minorLatin;
+            if (v === 'majorhansi' || v === 'majorascii') return themeMap.majorLatin;
+            return null;
+        }
+        function extractFontName(rFonts, themeMap, fallback) {
+            if (!rFonts) return fallback;
+            const aT = getWAttr(rFonts, 'asciiTheme'), hT = getWAttr(rFonts, 'hAnsiTheme');
+            return (aT && resolveThemeFont(aT, themeMap)) || (hT && resolveThemeFont(hT, themeMap))
+                || getWAttr(rFonts, 'ascii') || getWAttr(rFonts, 'hAnsi') || getWAttr(rFonts, 'cs') || fallback;
+        }
+
+        const NUMBERING_LEVELS = [
+            { level: 0, kind: 'BAB', example: 'BAB I' }, { level: 1, kind: 'A.', example: 'A.' },
+            { level: 2, kind: '1.', example: '1.' }, { level: 3, kind: 'a.', example: 'a.' },
+            { level: 4, kind: '1)', example: '1)' }, { level: 5, kind: 'a)', example: 'a)' }
+        ];
+        function romanToInt(roman) {
+            if (!roman) return null;
+            const map = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+            let res = 0; const s = roman.toUpperCase();
+            for (let i = 0; i < s.length; i++) {
+                const c = map[s[i]], n = map[s[i + 1]];
+                if (c === undefined) return null;
+                if (n && c < n) { res += n - c; i++; } else res += c;
+            }
+            return res > 0 ? res : null;
+        }
+        function letterValue(ch) {
+            if (!ch || ch.length !== 1) return null;
+            const c = ch.charCodeAt(0);
+            if (c >= 65 && c <= 90) return c - 64;
+            if (c >= 97 && c <= 122) return c - 96;
+            return null;
+        }
+        function detectManualNumbering(text) {
+            if (!text) return null;
+            let m;
+            if ((m = text.match(/^BAB\s+([IVXLCDM]+)(?:[\s.]|$)/i))) return { level: 0, kind: 'BAB', label: 'BAB ' + m[1].toUpperCase(), numericValue: romanToInt(m[1]), source: 'manual' };
+            if ((m = text.match(/^(\d+(?:\.\d+)+)(?:[\s.)]|$)/))) return { level: -1, kind: 'numeric-dot', label: m[1], numericValue: null, source: 'manual' };
+            if ((m = text.match(/^([A-Z])\.(?:\s|$)/))) return { level: 1, kind: 'A.', label: m[1] + '.', numericValue: letterValue(m[1]), source: 'manual' };
+            if ((m = text.match(/^(\d+)\)\s/))) { const v = parseInt(m[1], 10); if (v >= 1 && v <= 50) return { level: 4, kind: '1)', label: m[1] + ')', numericValue: v, source: 'manual' }; }
+            if ((m = text.match(/^(\d+)\.\s/))) { const v = parseInt(m[1], 10); if (v >= 1 && v <= 50) return { level: 2, kind: '1.', label: m[1] + '.', numericValue: v, source: 'manual' }; }
+            if ((m = text.match(/^([a-z])\)\s/))) return { level: 5, kind: 'a)', label: m[1] + ')', numericValue: letterValue(m[1]), source: 'manual' };
+            if ((m = text.match(/^([a-z])\.\s/))) return { level: 3, kind: 'a.', label: m[1] + '.', numericValue: letterValue(m[1]), source: 'manual' };
+            return null;
+        }
+        function buildNumberingMap(numberingXml) {
+            const map = {}, absMap = {};
+            if (!numberingXml) return map;
+            for (const abs of getWElements(numberingXml, 'abstractNum')) {
+                const absId = getWAttr(abs, 'abstractNumId'), levels = [];
+                for (const lvl of getWElements(abs, 'lvl')) {
+                    const ilvl = parseInt(getWAttr(lvl, 'ilvl') || '0', 10);
+                    const numFmtEl = getWElements(lvl, 'numFmt')[0], lvlTextEl = getWElements(lvl, 'lvlText')[0], startEl = getWElements(lvl, 'start')[0];
+                    const lvlPpr = getWElements(lvl, 'pPr')[0], indEl = lvlPpr ? getWElements(lvlPpr, 'ind')[0] : null;
+                    let ind = null;
+                    if (indEl) {
+                        const rawLeft = getWAttr(indEl, 'left') ?? getWAttr(indEl, 'start');
+                        const rawHang = getWAttr(indEl, 'hanging'), rawFirst = getWAttr(indEl, 'firstLine');
+                        ind = { leftCm: rawLeft != null ? twipsToCm(rawLeft) : null, hangingCm: rawHang != null ? twipsToCm(rawHang) : null, firstLineCm: rawFirst != null ? twipsToCm(rawFirst) : null, hasLeft: rawLeft != null };
+                    }
+                    levels[ilvl] = { numFmt: numFmtEl ? getWAttr(numFmtEl, 'val') : 'decimal', lvlText: lvlTextEl ? getWAttr(lvlTextEl, 'val') : '%1.', start: startEl ? parseInt(getWAttr(startEl, 'val'), 10) : 1, ind };
+                }
+                if (absId !== null) absMap[String(absId)] = levels;
+            }
+            for (const num of getWElements(numberingXml, 'num')) {
+                const numId = getWAttr(num, 'numId'), absEl = getWElements(num, 'abstractNumId')[0], absId = absEl ? getWAttr(absEl, 'val') : null;
+                if (numId !== null && absId !== null && absMap[String(absId)]) map['num_' + numId] = absMap[String(absId)];
+            }
+            return map;
+        }
+        function classifyAutoNumbering(numFmt, lvlText, ilvl) {
+            const t = (lvlText || '').toLowerCase();
+            if (numFmt === 'upperRoman' || numFmt === 'lowerRoman') return { level: 0, kind: 'BAB', label: 'BAB (auto)', numericValue: null };
+            if (numFmt === 'upperLetter') return { level: 1, kind: 'A.', label: 'A. (auto)', numericValue: null };
+            if (numFmt === 'lowerLetter' && t.endsWith(')')) return { level: 5, kind: 'a)', label: 'a) (auto)', numericValue: null };
+            if (numFmt === 'lowerLetter') return { level: 3, kind: 'a.', label: 'a. (auto)', numericValue: null };
+            if (numFmt === 'decimal' && t.endsWith(')')) return { level: 4, kind: '1)', label: '1) (auto)', numericValue: null };
+            if (numFmt === 'decimal') return { level: 2, kind: '1.', label: '1. (auto)', numericValue: null };
+            return { level: ilvl + 1, kind: numFmt || 'lainnya', label: (numFmt || 'list') + ' (auto)', numericValue: null };
+        }
+        function levelKindName(level) {
+            const entry = NUMBERING_LEVELS.find(l => l.level === level);
+            return entry ? entry.example : ('level ' + level);
+        }
+
+        function extractDocumentMetrics(docXml, stylesXml, themeXml, numberingXml, fileName) {
+            const themeMap = buildThemeFontMap(themeXml);
+            const numberingMap = buildNumberingMap(numberingXml);
+            let defaultFont = 'Calibri', defaultSizePt = 11, defaultLineSpacing = 1.15, defaultAlign = 'left';
+            const defaultIndent = { firstLineCm: 0, hangingCm: 0, leftCm: 0, rightCm: 0 };
+            const styleIndentMap = {};
+
+            if (stylesXml) {
+                const docDefaults = getWElements(stylesXml, 'docDefaults')[0];
+                if (docDefaults) {
+                    const rFonts = getWElements(docDefaults, 'rFonts')[0]; if (rFonts) defaultFont = extractFontName(rFonts, themeMap, defaultFont);
+                    const sz = getWElements(docDefaults, 'sz')[0]; if (sz) { const v = parseInt(getWAttr(sz, 'val'), 10); if (!isNaN(v)) defaultSizePt = v / 2; }
+                    const sp = getWElements(docDefaults, 'spacing')[0]; if (sp) { const l = parseInt(getWAttr(sp, 'line'), 10), lr = getWAttr(sp, 'lineRule') || 'auto'; if (!isNaN(l) && lr === 'auto') defaultLineSpacing = parseFloat((l / 240).toFixed(2)); }
+                    const pDef = parseIndentFromPPr(getWElements(docDefaults, 'pPr')[0]);
+                    if (pDef) {
+                        if (pDef.hasFirstLine) defaultIndent.firstLineCm = pDef.firstLineCm;
+                        if (pDef.hasHanging) defaultIndent.hangingCm = pDef.hangingCm;
+                        if (pDef.hasLeft) defaultIndent.leftCm = pDef.leftCm;
+                        if (pDef.hasRight) defaultIndent.rightCm = pDef.rightCm;
+                    }
+                }
+                for (const st of getWElements(stylesXml, 'style')) {
+                    const sId = getWAttr(st, 'styleId'), sType = getWAttr(st, 'type');
+                    if (sId && (!sType || sType === 'paragraph')) {
+                        const bEl = getWElements(st, 'basedOn')[0], stPPr = getWElements(st, 'pPr')[0];
+                        const stHasNumPr = stPPr ? getWElements(stPPr, 'numPr').length > 0 : false;
+                        let stNumPrInfo = null;
+                        if (stHasNumPr) {
+                            const np = getWElements(stPPr, 'numPr')[0], nid = np ? getWElements(np, 'numId')[0] : null, il = np ? getWElements(np, 'ilvl')[0] : null;
+                            stNumPrInfo = { numId: nid ? getWAttr(nid, 'val') : null, ilvl: il ? parseInt(getWAttr(il, 'val') || '0', 10) : 0 };
+                        }
+                        styleIndentMap[sId] = { basedOn: bEl ? getWAttr(bEl, 'val') : null, indent: parseIndentFromPPr(stPPr), hasNumPr: stHasNumPr, numPrInfo: stNumPrInfo };
+                    }
+                    if (sId === 'Normal') {
+                        const rFonts = getWElements(st, 'rFonts')[0]; if (rFonts) defaultFont = extractFontName(rFonts, themeMap, defaultFont);
+                        const sz = getWElements(st, 'sz')[0]; if (sz) { const v = parseInt(getWAttr(sz, 'val'), 10); if (!isNaN(v)) defaultSizePt = v / 2; }
+                        const sp = getWElements(st, 'spacing')[0]; if (sp) { const l = parseInt(getWAttr(sp, 'line'), 10), lr = getWAttr(sp, 'lineRule') || 'auto'; if (!isNaN(l) && lr === 'auto') defaultLineSpacing = parseFloat((l / 240).toFixed(2)); }
+                        const jc = getWElements(st, 'jc')[0]; if (jc) defaultAlign = getWAttr(jc, 'val') || defaultAlign;
+                    }
+                }
+            }
+
+            function resolveInheritedIndent(styleId) {
+                const resolved = { ...defaultIndent, styleHasNumPr: false, styleNumPrInfo: null };
+                const chain = [], visited = new Set();
+                let currId = styleId || 'Normal';
+                while (currId && styleIndentMap[currId] && !visited.has(currId)) {
+                    visited.add(currId); chain.unshift(styleIndentMap[currId]); currId = styleIndentMap[currId].basedOn;
+                }
+                for (const node of chain) {
+                    if (node.hasNumPr) resolved.styleHasNumPr = true;
+                    if (node.numPrInfo && !resolved.styleNumPrInfo) resolved.styleNumPrInfo = node.numPrInfo;
+                    if (node.indent) {
+                        if (node.indent.hasFirstLine) { resolved.firstLineCm = node.indent.firstLineCm; resolved.hangingCm = 0; }
+                        if (node.indent.hasHanging) { resolved.hangingCm = node.indent.hangingCm; resolved.firstLineCm = 0; }
+                        if (node.indent.hasLeft) resolved.leftCm = node.indent.leftCm;
+                        if (node.indent.hasRight) resolved.rightCm = node.indent.rightCm;
+                    }
+                }
+                return resolved;
+            }
+
+            const sectPrList = getWElements(docXml, 'sectPr');
+            const mainSectPr = sectPrList[sectPrList.length - 1] || sectPrList[0];
+            let paperWidthCm = 21.0, paperHeightCm = 29.7, marginTopCm = 0, marginLeftCm = 0, marginBottomCm = 0, marginRightCm = 0;
+            if (mainSectPr) {
+                const pgSz = getWElements(mainSectPr, 'pgSz')[0];
+                if (pgSz) { paperWidthCm = twipsToCm(getWAttr(pgSz, 'w')); paperHeightCm = twipsToCm(getWAttr(pgSz, 'h')); }
+                const pgMar = getWElements(mainSectPr, 'pgMar')[0];
+                if (pgMar) { marginTopCm = twipsToCm(getWAttr(pgMar, 'top')); marginLeftCm = twipsToCm(getWAttr(pgMar, 'left')); marginBottomCm = twipsToCm(getWAttr(pgMar, 'bottom')); marginRightCm = twipsToCm(getWAttr(pgMar, 'right')); }
+            }
+
+            const paragraphs = getWElements(docXml, 'p');
+            const fullTextParts = [], fontUsageMap = {}, paragraphFontInfo = [], narrativeParagraphsIndent = [], paragraphMetrics = [], numberingOutline = [], autoCounters = {};
+            let nonEmptyParagraphCount = 0, bodyParagraphCount = 0, currentChapterContext = 'Bagian Awal / Pendahuluan', cumulativeWords = 0;
+
+            paragraphs.forEach((p) => {
+                const pText = getWElements(p, 't').map(t => t.textContent).join('').trim();
+                if (!pText) return;
+                nonEmptyParagraphCount++;
+                fullTextParts.push(pText);
+
+                const wordCountInPara = pText.split(/\s+/).filter(Boolean).length;
+                cumulativeWords += wordCountInPara;
+                const estimatedPage = Math.max(1, Math.ceil(cumulativeWords / 275));
+
+                const pPr = getWElements(p, 'pPr')[0];
+                const pStyleEl = pPr ? getWElements(pPr, 'pStyle')[0] : null;
+                const pStyleVal = pStyleEl ? (getWAttr(pStyleEl, 'val') || '') : '';
+                const hasOutlineLvl = pPr ? getWElements(pPr, 'outlineLvl').length > 0 : false;
+                const isHeadingStyle = /heading|judul|bab|title/i.test(pStyleVal) || hasOutlineLvl;
+
+                const upperTrimmed = pText.toUpperCase().replace(/\s+/g, ' ');
+                if (/^(BAB\s+[IVX0-9]+|DAFTAR PUSTAKA|DAFTAR GAMBAR|DAFTAR TABEL|KATA PENGANTAR|DAFTAR ISI|HALAMAN PENGESAHAN|ABSTRAK|ABSTRACT)\b/.test(upperTrimmed) && wordCountInPara <= 12) {
+                    currentChapterContext = pText.length > 45 ? pText.substring(0, 45) + '...' : pText;
+                }
+                const inBibliography = /DAFTAR PUSTAKA|REFERENCES|BIBLIOGRAPHY/i.test(currentChapterContext);
+
+                let pAlign = defaultAlign;
+                const jcEl = pPr ? getWElements(pPr, 'jc')[0] : null;
+                if (jcEl) pAlign = getWAttr(jcEl, 'val') || defaultAlign;
+
+                const inTable = isInsideTableCell(p);
+                const inheritedInd = resolveInheritedIndent(pStyleVal);
+                const hasNumPr = (pPr ? getWElements(pPr, 'numPr').length > 0 : false) || inheritedInd.styleHasNumPr;
+                const isHeadingOrCentered = isHeadingStyle || pAlign === 'center' || /^(BAB\s+[IVX0-9]+|\d+\.\d+(\.\d+)?\s+[A-Z])/i.test(pText);
+                const isBodyParagraph = wordCountInPara >= 8;
+
+                let numInfo = null;
+                if (!inTable) {
+                    numInfo = detectManualNumbering(pText);
+                    if (!numInfo) {
+                        let autoNumId = null, autoIlvl = 0;
+                        const directNumPr = pPr ? getWElements(pPr, 'numPr')[0] : null;
+                        if (directNumPr) {
+                            const nidEl = getWElements(directNumPr, 'numId')[0], ilvlEl = getWElements(directNumPr, 'ilvl')[0];
+                            autoNumId = nidEl ? getWAttr(nidEl, 'val') : null;
+                            autoIlvl = ilvlEl ? parseInt(getWAttr(ilvlEl, 'val') || '0', 10) : 0;
+                        } else if (inheritedInd.styleNumPrInfo && inheritedInd.styleNumPrInfo.numId !== null) {
+                            autoNumId = inheritedInd.styleNumPrInfo.numId;
+                            autoIlvl = inheritedInd.styleNumPrInfo.ilvl;
+                        }
+                        if (autoNumId !== null) {
+                            const levels = numberingMap['num_' + autoNumId], lvlDef = levels ? levels[autoIlvl] : null;
+                            const numFmt = lvlDef ? lvlDef.numFmt : 'unknown', lvlText = lvlDef ? lvlDef.lvlText : null, start = lvlDef ? lvlDef.start : 1;
+                            if (!autoCounters[autoNumId]) autoCounters[autoNumId] = {};
+                            for (const k of Object.keys(autoCounters[autoNumId])) if (parseInt(k, 10) > autoIlvl) delete autoCounters[autoNumId][k];
+                            autoCounters[autoNumId][autoIlvl] = (autoCounters[autoNumId][autoIlvl] || (start - 1)) + 1;
+                            numInfo = classifyAutoNumbering(numFmt, lvlText, autoIlvl);
+                            numInfo.numericValue = autoCounters[autoNumId][autoIlvl];
+                            numInfo.source = 'auto';
+                            numInfo.levelInd = lvlDef ? lvlDef.ind : null;
+                        }
+                    }
+                    if (numInfo) {
+                        numInfo.paragraphNumber = nonEmptyParagraphCount;
+                        numInfo.text = pText;
+                        numInfo.estimatedPage = estimatedPage;
+                        numInfo.chapterContext = currentChapterContext;
+                        numberingOutline.push(numInfo);
+                    }
+                }
+
+                const isNumberingItem = !!numInfo;
+                let finalFirstLineCm = inheritedInd.firstLineCm, finalHangingCm = inheritedInd.hangingCm, finalLeftCm = inheritedInd.leftCm, finalRightCm = inheritedInd.rightCm;
+                const directInd = parseIndentFromPPr(pPr);
+                if (directInd) {
+                    if (directInd.hasFirstLine) { finalFirstLineCm = directInd.firstLineCm; finalHangingCm = 0; }
+                    if (directInd.hasHanging) { finalHangingCm = directInd.hangingCm; finalFirstLineCm = 0; }
+                    if (directInd.hasLeft) finalLeftCm = directInd.leftCm;
+                    if (directInd.hasRight) finalRightCm = directInd.rightCm;
+                }
+
+                if (numInfo) {
+                    if (numInfo.source === 'auto' && numInfo.levelInd) {
+                        const hasDirFirst = directInd && directInd.hasFirstLine, hasDirHang = directInd && directInd.hasHanging;
+                        if (numInfo.levelInd.hasLeft && !(directInd && directInd.hasLeft)) finalLeftCm = numInfo.levelInd.leftCm;
+                        if (numInfo.levelInd.hangingCm != null && !hasDirHang && !hasDirFirst) finalHangingCm = numInfo.levelInd.hangingCm;
+                        if (numInfo.levelInd.firstLineCm != null && !hasDirFirst && !hasDirHang) finalFirstLineCm = numInfo.levelInd.firstLineCm;
+                    }
+                    numInfo.leftCm = finalLeftCm; numInfo.firstLineCm = finalFirstLineCm; numInfo.hangingCm = finalHangingCm; numInfo.isCentered = (pAlign === 'center');
+                }
+
+                if (isBodyParagraph && !isNumberingItem) {
+                    narrativeParagraphsIndent.push({
+                        paragraphNumber: nonEmptyParagraphCount, estimatedPage, chapterContext: currentChapterContext,
+                        snippet: pText.length > 95 ? pText.substring(0, 95) + '...' : pText,
+                        firstLineCm: finalFirstLineCm, hangingCm: finalHangingCm, leftCm: finalLeftCm, rightCm: finalRightCm,
+                        inTable, hasNumPr, isHeadingOrCentered, inBibliography
+                    });
+                }
+
+                if (isBodyParagraph && !isHeadingStyle && pAlign !== 'center' && !inTable && !isNumberingItem) {
+                    bodyParagraphCount++;
+                    let pSpacing = defaultLineSpacing;
+                    const spacingEl = pPr ? getWElements(pPr, 'spacing')[0] : null;
+                    if (spacingEl) {
+                        const line = parseInt(getWAttr(spacingEl, 'line'), 10), lineRule = getWAttr(spacingEl, 'lineRule') || 'auto';
+                        if (!isNaN(line)) {
+                            if (lineRule === 'auto') pSpacing = parseFloat((line / 240).toFixed(2));
+                            else if (lineRule === 'exact' || lineRule === 'atLeast') pSpacing = parseFloat(((line / 20) / 14).toFixed(2));
+                        }
+                    }
+                    paragraphMetrics.push({ spacing: pSpacing, align: pAlign });
+                }
+
+                let dominantRunFont = defaultFont, dominantRunSize = defaultSizePt, dominantRunLen = -1;
+                getWElements(p, 'r').forEach(r => {
+                    const rText = getWElements(r, 't').map(t => t.textContent).join('').trim();
+                    if (!rText) return;
+                    const rPr = getWElements(r, 'rPr')[0];
+                    let runFont = defaultFont, runSizePt = defaultSizePt;
+                    if (rPr) {
+                        const rFonts = getWElements(rPr, 'rFonts')[0]; if (rFonts) runFont = extractFontName(rFonts, themeMap, defaultFont);
+                        const sz = getWElements(rPr, 'sz')[0]; if (sz) { const val = parseInt(getWAttr(sz, 'val'), 10); if (!isNaN(val)) runSizePt = val / 2; }
+                    }
+                    fontUsageMap[runFont] = (fontUsageMap[runFont] || 0) + rText.length;
+                    if (rText.length > dominantRunLen) { dominantRunLen = rText.length; dominantRunFont = runFont; dominantRunSize = runSizePt; }
+                });
+
+                if (isBodyParagraph && !isHeadingStyle && pAlign !== 'center' && !inTable && !isNumberingItem) {
+                    paragraphFontInfo.push({ paragraphNumber: nonEmptyParagraphCount, font: dominantRunFont, sizePt: dominantRunSize, snippet: pText.length > 130 ? pText.substring(0, 130) + '...' : pText });
+                }
+            });
+
+            const fullText = fullTextParts.join('\n'), totalWords = fullText.split(/\s+/).filter(Boolean).length;
+            const spacingCounts = {};
+            paragraphMetrics.forEach(m => { const k = m.spacing.toFixed(2); spacingCounts[k] = (spacingCounts[k] || 0) + 1; });
+            let dominantSpacing = defaultLineSpacing, maxFreq = 0;
+            for (const [spVal, freq] of Object.entries(spacingCounts)) { if (freq > maxFreq) { maxFreq = freq; dominantSpacing = parseFloat(spVal); } }
+
+            return {
+                fileName, paperWidthCm, paperHeightCm, marginTopCm, marginLeftCm, marginBottomCm, marginRightCm,
+                totalWords, nonEmptyParagraphCount, bodyParagraphCount, fontUsageMap, paragraphFontInfo,
+                paragraphMetrics, dominantSpacing, narrativeParagraphsIndent, numberingOutline, fullText, paragraphsText: fullTextParts
+            };
+        }
+
+        // ==================== VALIDATOR PENOMORAN & ATURAN ====================
+        function detectNumberingScheme(counts) {
+            const hierarchical = (counts['A.'] || 0) + (counts['1.'] || 0) + (counts['a.'] || 0) + (counts['1)'] || 0) + (counts['a)'] || 0);
+            const numericDot = counts['numeric-dot'] || 0;
+            if (numericDot > 0 && numericDot >= hierarchical) return 'numeric-dot';
+            if (hierarchical > 0) return 'hierarchical';
+            if (counts['BAB'] > 0) return 'bab-only';
+            return 'none';
+        }
+        function validateNumberingHierarchy(outline) {
+            const findings = [];
+            if (!outline || outline.length === 0) return { findings, scheme: 'none', counts: {}, totalItems: 0 };
+            const counts = {}, levelCounters = {};
+            let prevLevel = -1, anomalousParentPara = null;
+            for (const item of outline) {
+                counts[item.kind] = (counts[item.kind] || 0) + 1;
+                if (item.level < 0) { prevLevel = -1; continue; }
+                if (prevLevel >= 0 && item.level > prevLevel + 1) {
+                    findings.push({ type: 'LEVEL_SKIP', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Loncat dari "${levelKindName(prevLevel)}" (level ${prevLevel}) ke "${item.kind}" (level ${item.level}); level ${prevLevel + 1} terlewat.` });
+                }
+                for (const k of Object.keys(levelCounters)) if (parseInt(k, 10) > item.level) delete levelCounters[k];
+                if (item.level === 0) anomalousParentPara = null;
+                let itemAnomalous = false;
+                if (item.numericValue != null) {
+                    if (levelCounters[item.level] !== undefined && item.numericValue !== levelCounters[item.level] + 1) {
+                        findings.push({ type: 'SEQUENCE_GAP', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Urutan "${item.label}" tidak berurutan; sebelumnya ${levelCounters[item.level]}, seharusnya ${levelCounters[item.level] + 1}.` });
+                        itemAnomalous = true;
+                    }
+                    levelCounters[item.level] = item.numericValue;
+                }
+                if (item.level === 0 && itemAnomalous) anomalousParentPara = item.paragraphNumber;
+                if (item.level === 1 && anomalousParentPara !== null) {
+                    findings.push({ type: 'PARENT_MISNUMBERED', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Induk BAB (¶${anomalousParentPara}) keliru, sesuaikan "${item.label}".` });
+                    anomalousParentPara = null;
+                }
+                prevLevel = item.level;
+            }
+            return { findings, scheme: detectNumberingScheme(counts), counts, totalItems: outline.length };
+        }
+        function validateNumberingIndentation(outline, rules) {
+            const findings = [];
+            if (!outline || outline.length === 0) return findings;
+            const tabCm = (rules && rules.numberingTabCm) || 1.27, tol = Math.max(0.35, tabCm * 0.5);
+            for (const item of outline) {
+                if (item.level < 0 || item.leftCm === undefined || item.leftCm === null) continue;
+                if (item.level === 0) {
+                    if (!item.isCentered && Math.abs(item.leftCm) > tol) findings.push({ type: 'NUM_INDENT', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Indentasi "${item.label}" seharusnya 0 cm atau rata tengah; terdeteksi ${item.leftCm.toFixed(2)} cm.` });
+                    continue;
+                }
+                const expected = (item.level - 1) * tabCm;
+                if (Math.abs(item.leftCm - expected) > tol) findings.push({ type: 'NUM_INDENT', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Indentasi "${item.label}" seharusnya ±${expected.toFixed(2)} cm (${item.level - 1} tab); terdeteksi ${item.leftCm.toFixed(2)} cm.` });
+            }
+            return findings;
+        }
+
+        function evaluateAgainstRules(data, rules) {
+            const checks = [];
+            const targetPaper = PAPER_DIMENSIONS[rules.paperSize] || PAPER_DIMENSIONS['A4'];
+            const paperPassed = Math.abs(data.paperWidthCm - targetPaper.widthCm) <= 0.25 && Math.abs(data.paperHeightCm - targetPaper.heightCm) <= 0.25;
+            checks.push({ category: 'Tata Letak', parameter: 'Ukuran Kertas', standard: `${targetPaper.name} (${targetPaper.widthCm} × ${targetPaper.heightCm} cm)`, detected: `${data.paperWidthCm} × ${data.paperHeightCm} cm`, passed: paperPassed, note: paperPassed ? 'Ukuran kertas sesuai standar.' : `Sesuaikan di Layout > Size > ${targetPaper.name}.` });
+
+            const tol = 0.15;
+            const mOk = [
+                Math.abs(data.marginTopCm - rules.marginTop) <= tol ? null : `Atas (${data.marginTopCm} ≠ ${rules.marginTop})`,
+                Math.abs(data.marginLeftCm - rules.marginLeft) <= tol ? null : `Kiri (${data.marginLeftCm} ≠ ${rules.marginLeft})`,
+                Math.abs(data.marginBottomCm - rules.marginBottom) <= tol ? null : `Bawah (${data.marginBottomCm} ≠ ${rules.marginBottom})`,
+                Math.abs(data.marginRightCm - rules.marginRight) <= tol ? null : `Kanan (${data.marginRightCm} ≠ ${rules.marginRight})`
+            ].filter(Boolean);
+            checks.push({ category: 'Tata Letak', parameter: 'Margin Halaman (A-Ki-B-Ka)', standard: `${rules.marginTop} - ${rules.marginLeft} - ${rules.marginBottom} - ${rules.marginRight} cm`, detected: `${data.marginTopCm} - ${data.marginLeftCm} - ${data.marginBottomCm} - ${data.marginRightCm} cm`, passed: mOk.length === 0, note: mOk.length === 0 ? 'Margin sesuai (toleransi ±0.15 cm).' : `Revisi sisi: ${mOk.join(', ')}.` });
+
+            const sortedFonts = Object.entries(data.fontUsageMap).sort((a, b) => b[1] - a[1]);
+            const totalChars = sortedFonts.reduce((acc, [, c]) => acc + c, 0) || 1;
+            const primaryFont = sortedFonts.length ? sortedFonts[0][0] : 'Tidak terdeteksi';
+            const targetChars = sortedFonts.filter(([f]) => f.toLowerCase().includes(rules.fontFamily.toLowerCase())).reduce((acc, [, c]) => acc + c, 0);
+            const targetRatio = Math.round((targetChars / totalChars) * 100);
+            const fontMismatches = [];
+            for (const info of (data.paragraphFontInfo || [])) {
+                if (!info.font.toLowerCase().includes(rules.fontFamily.toLowerCase()) || Math.abs(info.sizePt - rules.fontSize) > 0.5) {
+                    fontMismatches.push({ paragraphNumber: info.paragraphNumber, detail: `Font: ${info.font} (${info.sizePt} pt)`, snippet: info.snippet });
+                    if (fontMismatches.length >= 15) break;
+                }
+            }
+            const fontPassed = targetRatio >= 85 && fontMismatches.length === 0;
+            checks.push({ category: 'Tipografi', parameter: 'Jenis & Ukuran Font Isi', standard: `${rules.fontFamily}, ${rules.fontSize} pt`, detected: `Dominan: ${primaryFont} (${targetRatio}% sesuai)`, passed: fontPassed, note: fontPassed ? `Konsisten ${rules.fontFamily} ${rules.fontSize} pt.` : `Variasi font/ukuran lain (${100 - targetRatio}% karakter berbeda).` });
+
+            const pMetrics = data.paragraphMetrics || [];
+            const spRatio = pMetrics.length ? Math.round((pMetrics.filter(m => Math.abs(m.spacing - rules.lineSpacing) <= 0.1).length / pMetrics.length) * 100) : 100;
+            checks.push({ category: 'Paragraf', parameter: 'Spasi Baris (Line Spacing)', standard: `${rules.lineSpacing} spasi`, detected: `Dominan ${data.dominantSpacing} (${spRatio}% sesuai)`, passed: spRatio >= 80, note: spRatio >= 80 ? `Memenuhi aturan ${rules.lineSpacing} spasi.` : `Blok isi dan atur spasi ke ${rules.lineSpacing}.` });
+
+            const alignMap = { both: 'Rata Kanan-Kiri (Justify)', left: 'Rata Kiri (Align Left)' };
+            const alRatio = pMetrics.length ? Math.round((pMetrics.filter(m => m.align === rules.alignment).length / pMetrics.length) * 100) : 100;
+            checks.push({ category: 'Paragraf', parameter: 'Perataan Paragraf Isi', standard: alignMap[rules.alignment] || rules.alignment, detected: `${alRatio}% paragraf sesuai`, passed: alRatio >= 80, note: alRatio >= 80 ? 'Perataan paragraf rapi sesuai aturan.' : `Masih ada ${100 - alRatio}% paragraf belum ${alignMap[rules.alignment]}.` });
+
+            const indentTol = 0.10, indentFindings = [];
+            let checkedNarrativeCount = 0;
+            (data.narrativeParagraphsIndent || []).forEach(item => {
+                if (rules.ignoreTableIndent && item.inTable) return;
+                if (rules.ignoreListIndent && item.hasNumPr) return;
+                if (rules.ignoreHeadingIndent && item.isHeadingOrCentered) return;
+                if (rules.ignoreBibIndent !== false && item.inBibliography && (item.hangingCm || 0) > 0.05) return;
+                checkedNarrativeCount++;
+                const hasHang = (item.hangingCm || 0) > 0.05;
+                const fOk = !hasHang && Math.abs((item.firstLineCm || 0) - rules.indentFirstLine) <= indentTol;
+                const lOk = Math.abs((item.leftCm || 0) - rules.indentLeft) <= indentTol;
+                const rOk = Math.abs((item.rightCm || 0) - rules.indentRight) <= indentTol;
+                if (!fOk || !lOk || !rOk) {
+                    let errorType = 'WRONG_FIRST_LINE', errorLabel = '';
+                    const desc = [];
+                    if (hasHang) { errorType = 'HANGING'; errorLabel = 'Menggunakan Hanging Indent'; desc.push(`Hanging ${item.hangingCm.toFixed(2)} cm, wajib First Line ${rules.indentFirstLine.toFixed(2)} cm`); }
+                    else if (!fOk) {
+                        if ((item.firstLineCm || 0) <= 0.05 && rules.indentFirstLine > 0) { errorType = 'NO_FIRST_LINE'; errorLabel = 'Tanpa Indentasi Baris Pertama'; desc.push(`Rata kiri (0.00 cm), belum menjorok ${rules.indentFirstLine.toFixed(2)} cm`); }
+                        else { errorLabel = (item.firstLineCm || 0) < rules.indentFirstLine ? 'Indentasi Terlalu Dangkal' : 'Indentasi Terlalu Dalam'; desc.push(`First line ${item.firstLineCm.toFixed(2)} cm (standar ${rules.indentFirstLine.toFixed(2)} cm)`); }
+                    }
+                    if (!lOk || !rOk) {
+                        if (fOk) { errorType = 'LEFT_RIGHT'; errorLabel = 'Indentasi Kiri/Kanan Bergeser'; }
+                        if (!lOk) desc.push(`Kiri ${item.leftCm.toFixed(2)} cm (wajib ${rules.indentLeft.toFixed(2)} cm)`);
+                        if (!rOk) desc.push(`Kanan ${item.rightCm.toFixed(2)} cm (wajib ${rules.indentRight.toFixed(2)} cm)`);
+                    }
+                    indentFindings.push({
+                        paragraphNumber: item.paragraphNumber, estimatedPage: item.estimatedPage, chapterContext: item.chapterContext, snippet: item.snippet,
+                        errorType, errorLabel, detailText: desc.join('; '),
+                        detectedSummary: hasHang ? `Hanging: ${item.hangingCm.toFixed(2)} | Ki: ${item.leftCm.toFixed(2)} | Ka: ${item.rightCm.toFixed(2)}` : `First: ${(item.firstLineCm || 0).toFixed(2)} | Ki: ${(item.leftCm || 0).toFixed(2)} | Ka: ${(item.rightCm || 0).toFixed(2)}`,
+                        standardSummary: `First: ${rules.indentFirstLine.toFixed(2)} | Ki: ${rules.indentLeft.toFixed(2)} | Ka: ${rules.indentRight.toFixed(2)}`
+                    });
+                }
+            });
+            checks.push({ category: 'Paragraf', parameter: 'Indentansi Paragraf Isi', standard: `First: ${rules.indentFirstLine.toFixed(2)} cm | Ki: ${rules.indentLeft.toFixed(2)} cm | Ka: ${rules.indentRight.toFixed(2)} cm`, detected: checkedNarrativeCount ? `${checkedNarrativeCount - indentFindings.length} sesuai, ${indentFindings.length} menyimpang` : 'Tidak ada paragraf naratif', passed: indentFindings.length === 0, note: indentFindings.length === 0 ? `Seluruh ${checkedNarrativeCount} paragraf naratif sesuai.` : `${indentFindings.length} paragraf menyimpang (lihat rincian).` });
+
+            const normText = data.fullText.toUpperCase().replace(/\s+/g, ' ');
+            const chapterResults = rules.requiredChapters.map(chap => ({ title: chap, found: normText.includes(chap.toUpperCase().replace(/\s+/g, ' ').trim()) }));
+            const foundChap = chapterResults.filter(c => c.found).length;
+            checks.push({ category: 'Struktur', parameter: 'Kelengkapan Bab & Bagian Wajib', standard: `${rules.requiredChapters.length} bagian wajib`, detected: `${foundChap} dari ${rules.requiredChapters.length} ditemukan`, passed: foundChap === rules.requiredChapters.length, note: foundChap === rules.requiredChapters.length ? 'Seluruh bagian wajib lengkap.' : `${rules.requiredChapters.length - foundChap} bagian wajib belum ditemukan.` });
+
+            let numberingReport = { findings: [], scheme: 'none', counts: {}, totalItems: 0 };
+            if (rules.validateNumbering) {
+                numberingReport = validateNumberingHierarchy(data.numberingOutline || []);
+                const numIndF = validateNumberingIndentation(data.numberingOutline || [], rules);
+                if (numIndF.length) numberingReport.findings = numberingReport.findings.concat(numIndF);
+                const schLabel = { hierarchical: 'A./1./a./1)/a)', 'numeric-dot': '1.1/1.1.1', 'bab-only': 'BAB saja', none: 'Tak terdeteksi' }[numberingReport.scheme] || numberingReport.scheme;
+                const numOk = numberingReport.totalItems > 0 && numberingReport.scheme === 'hierarchical' && numberingReport.findings.length === 0;
+                checks.push({ category: 'Struktur', parameter: 'Penomoran Hierarkis Bab & Sub-bab', standard: 'BAB → A. → 1. → a. → 1) → a)', detected: `${numberingReport.totalItems} item; ${schLabel}; ${numberingReport.findings.length} anomali`, passed: numOk, note: numOk ? 'Hierarki & urutan penomoran konsisten.' : 'Periksa skema/urutan/indentasi penomoran di kartu Struktur Penomoran.' });
+            }
+
+            const wordsOk = data.totalWords >= rules.minWords;
+            checks.push({ category: 'Konten', parameter: 'Minimal Jumlah Kata', standard: `≥ ${rules.minWords.toLocaleString('id-ID')} kata`, detected: `${data.totalWords.toLocaleString('id-ID')} kata`, passed: wordsOk, note: wordsOk ? 'Memenuhi batas minimal kata.' : `Kurang ${(rules.minWords - data.totalWords).toLocaleString('id-ID')} kata lagi.` });
+
+            const forbiddenFindings = [];
+            if (rules.forbiddenWords.length) {
+                const re = new RegExp(`\\b(${rules.forbiddenWords.map(w => escapeRegExp(w)).join('|')})\\b`, 'gi');
+                data.paragraphsText.forEach((pText, idx) => {
+                    let m;
+                    while ((m = re.exec(pText)) !== null && forbiddenFindings.length < 30) {
+                        const s = Math.max(0, m.index - 35), e = Math.min(pText.length, m.index + m[0].length + 45);
+                        forbiddenFindings.push({ word: m[0], paragraph: idx + 1, context: (s > 0 ? '...' : '') + pText.substring(s, e) + (e < pText.length ? '...' : '') });
+                    }
+                });
+            }
+            checks.push({ category: 'Tata Bahasa', parameter: 'Kata Non-Baku / Terlarang', standard: '0 temuan kata terlarang', detected: `${forbiddenFindings.length} temuan`, passed: forbiddenFindings.length === 0, note: forbiddenFindings.length === 0 ? 'Tidak ditemukan kata non-baku.' : `Ditemukan ${forbiddenFindings.length} kata terlarang.` });
+
+            const passedCount = checks.filter(c => c.passed).length;
+            return {
+                data, checks, scorePercent: Math.round((passedCount / checks.length) * 100),
+                passedChecksCount: passedCount, totalChecksCount: checks.length,
+                sortedFonts, chapterResults, forbiddenFindings, indentFindings, checkedNarrativeCount, fontMismatches, numberingReport
+            };
+        }
+
+        // ==================== RENDERING DASBOR HASIL ====================
+        function renderAuditDashboard(report, isDemo = false) {
+            document.getElementById('empty-state').classList.add('hidden');
+            const dashboard = document.getElementById('results-dashboard');
+            dashboard.classList.remove('hidden');
+            document.getElementById('print-timestamp').textContent = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+            const demoBadge = document.getElementById('demo-badge'), btnRe = document.getElementById('btn-reanalyze');
+            const btnAnn = document.getElementById('btn-annotate'), btnFix = document.getElementById('btn-autofix');
+            const revBanner = document.getElementById('comment-revision-banner'), revText = document.getElementById('comment-revision-text');
+
+            demoBadge.classList.toggle('hidden', !isDemo);
+            btnRe.classList.toggle('hidden', isDemo);
+            const showDocButtons = !isDemo && !!lastUploadedFile;
+            btnAnn.classList.toggle('hidden', !showDocButtons);
+            btnFix.classList.toggle('hidden', !showDocButtons);
+
+            if (showDocButtons && lastExistingComments.length && lastReport) {
+                let okCnt = 0, warnCnt = 0;
+                lastExistingComments.forEach(c => refreshCommentStatus(c.key, c.param, c.paraIdx, lastExtractedData, activeRules, lastReport).resolved ? okCnt++ : warnCnt++);
+                revText.textContent = `Terdeteksi ${lastExistingComments.length} komentar DocuCheck sebelumnya (${okCnt} sudah tepat, ${warnCnt} masih perlu revisi).`;
+                revBanner.classList.remove('hidden');
+            } else revBanner.classList.add('hidden');
+
+            const fnEl = document.getElementById('res-filename');
+            fnEl.textContent = report.data.fileName; fnEl.title = report.data.fileName;
+
+            const score = report.scorePercent, ring = document.getElementById('score-ring'), verdictEl = document.getElementById('res-score-verdict'), hdrBadge = document.getElementById('status-badge-header');
+            document.getElementById('res-score-text').textContent = `${score}%`;
+            ring.setAttribute('stroke-dasharray', `${score}, 100`);
+            document.getElementById('res-passed-count').textContent = `${report.passedChecksCount} dari ${report.totalChecksCount} kriteria lolos`;
+            ring.classList.remove('text-emerald-500', 'text-amber-500', 'text-rose-500');
+            hdrBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold border';
+
+            if (score === 100) {
+                ring.classList.add('text-emerald-500'); verdictEl.textContent = 'Sangat Sesuai (Lolos)'; verdictEl.className = 'text-base font-bold text-emerald-700 mt-0.5';
+                hdrBadge.textContent = 'LOLOS VALIDASI FORMAT'; hdrBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+            } else if (score >= 75) {
+                ring.classList.add('text-amber-500'); verdictEl.textContent = 'Perlu Revisi Minor'; verdictEl.className = 'text-base font-bold text-amber-700 mt-0.5';
+                hdrBadge.textContent = 'PERLU REVISI MINOR'; hdrBadge.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
+            } else {
+                ring.classList.add('text-rose-500'); verdictEl.textContent = 'Perlu Revisi Mayor'; verdictEl.className = 'text-base font-bold text-rose-700 mt-0.5';
+                hdrBadge.textContent = 'BELUM SESUAI STANDAR'; hdrBadge.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+            }
+
+            document.getElementById('stat-words').textContent = report.data.totalWords.toLocaleString('id-ID');
+            document.getElementById('stat-pages-est').textContent = `~${Math.max(1, Math.round(report.data.totalWords / 275))} halaman isi`;
+            document.getElementById('stat-paragraphs').textContent = report.data.bodyParagraphCount.toLocaleString('id-ID');
+            const targetPaper = PAPER_DIMENSIONS[activeRules.paperSize] || PAPER_DIMENSIONS['A4'];
+            const paperOk = Math.abs(report.data.paperWidthCm - targetPaper.widthCm) <= 0.25 && Math.abs(report.data.paperHeightCm - targetPaper.heightCm) <= 0.25;
+            document.getElementById('stat-paper').textContent = paperOk ? targetPaper.name : 'Custom';
+            document.getElementById('stat-paper-dim').textContent = `${report.data.paperWidthCm} × ${report.data.paperHeightCm} cm`;
+            document.getElementById('stat-margins').textContent = `${report.data.marginTopCm}-${report.data.marginLeftCm}-${report.data.marginBottomCm}-${report.data.marginRightCm}`;
+
+            const fontsEl = document.getElementById('stat-fonts-list'); fontsEl.innerHTML = '';
+            const totCh = report.sortedFonts.reduce((a, [, c]) => a + c, 0) || 1;
+            report.sortedFonts.forEach(([fName, cnt]) => {
+                const ok = fName.toLowerCase().includes(activeRules.fontFamily.toLowerCase());
+                const sp = document.createElement('span');
+                sp.className = `inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium border ${ok ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`;
+                sp.textContent = `${fName} (${Math.max(1, Math.round((cnt / totCh) * 100))}%)`;
+                fontsEl.appendChild(sp);
+            });
+
+            const tbody = document.getElementById('audit-table-body'); tbody.innerHTML = '';
+            report.checks.forEach(item => {
+                const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50/80 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 align-top"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">${escapeHtml(item.category)}</span><span class="font-semibold text-slate-900">${escapeHtml(item.parameter)}</span></td>
+                    <td class="py-3.5 px-4 align-top font-mono text-xs text-slate-700">${escapeHtml(item.standard)}</td>
+                    <td class="py-3.5 px-4 align-top font-mono text-xs font-medium ${item.passed ? 'text-slate-900' : 'text-rose-700'}">${escapeHtml(item.detected)}</td>
+                    <td class="py-3.5 px-4 align-top text-center">${item.passed ? '<span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Lolos</span>' : '<span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">✕ Revisi</span>'}</td>
+                    <td class="py-3.5 px-4 align-top text-xs text-slate-600 leading-relaxed">${escapeHtml(item.note)}</td>`;
+                tbody.appendChild(tr);
+            });
+
+            const fChap = report.chapterResults.filter(c => c.found).length, tChap = report.chapterResults.length;
+            const cBadge = document.getElementById('chapter-summary-badge');
+            cBadge.textContent = `${fChap} / ${tChap} Ditemukan`;
+            cBadge.className = `px-2.5 py-1 rounded-lg text-xs font-semibold ${fChap === tChap ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`;
+            const cGrid = document.getElementById('chapters-grid'); cGrid.innerHTML = '';
+            report.chapterResults.forEach(ch => {
+                const d = document.createElement('div');
+                d.className = `flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-medium ${ch.found ? 'bg-emerald-50/50 border-emerald-200 text-emerald-900' : 'bg-rose-50/60 border-rose-200 text-rose-900'}`;
+                d.innerHTML = `<span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[11px] font-bold ${ch.found ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${ch.found ? '✓' : '✕'}</span><span class="truncate">${escapeHtml(ch.title)}</span>`;
+                cGrid.appendChild(d);
+            });
+
+            const nr = report.numberingReport || { findings: [], scheme: 'none', totalItems: 0 };
+            const sLabels = { hierarchical: 'A./1./a./1)/a)', 'numeric-dot': '1.1/1.1.1', 'bab-only': 'BAB saja', none: 'Tak terdeteksi' };
+            const sBadge = document.getElementById('numbering-scheme-badge');
+            sBadge.textContent = sLabels[nr.scheme] || nr.scheme;
+            sBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold border ' + (nr.scheme === 'hierarchical' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : nr.scheme === 'none' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-amber-50 text-amber-700 border-amber-200');
+            const aBadge = document.getElementById('numbering-anomaly-badge');
+            aBadge.textContent = nr.findings.length === 0 ? 'Sesuai' : `${nr.findings.length} Anomali`;
+            aBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ' + (nr.findings.length === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700');
+
+            const outEl = document.getElementById('numbering-outline'); outEl.innerHTML = '';
+            const outline = report.data.numberingOutline || [];
+            if (!outline.length) outEl.innerHTML = '<p class="text-slate-400 italic">Tidak ada penomoran bab/sub-bab terdeteksi.</p>';
+            else outline.forEach(item => {
+                const d = document.createElement('div'); d.className = 'flex items-center gap-2 py-0.5'; d.style.paddingLeft = `${Math.max(0, item.level) * 1.27}rem`;
+                const txt = (item.text || '').substring(0, 55) + ((item.text || '').length > 55 ? '…' : '');
+                d.innerHTML = `<span class="font-bold ${item.level < 0 ? 'text-amber-700' : 'text-brand-700'} shrink-0">${escapeHtml(item.label)}</span><span class="text-slate-500 truncate">${escapeHtml(txt)}</span><span class="ml-auto text-[10px] text-slate-400 shrink-0">¶${item.paragraphNumber}</span>`;
+                outEl.appendChild(d);
+            });
+
+            const findEl = document.getElementById('numbering-findings'); findEl.innerHTML = '';
+            if (!activeRules.validateNumbering) findEl.innerHTML = '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">ℹ️ Validasi penomoran dinonaktifkan.</div>';
+            else if (!nr.findings.length) findEl.innerHTML = '<div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-800">✅ Hierarki &amp; urutan penomoran konsisten.</div>';
+            else nr.findings.forEach(f => {
+                const map = { LEVEL_SKIP: 'Loncat Level', SEQUENCE_GAP: 'Urutan Tidak Berurutan', PARENT_MISNUMBERED: 'Induk Keliru', NUM_INDENT: 'Indentasi Tingkat' };
+                const d = document.createElement('div'); d.className = 'p-3 rounded-xl bg-amber-50/40 border border-amber-200/80 text-xs';
+                d.innerHTML = `<div class="flex items-center justify-between mb-1"><span class="font-bold text-amber-800">${map[f.type] || 'Anomali'}</span><span class="text-[11px] text-slate-400 font-mono">¶${f.paragraphNumber} · "${escapeHtml(f.label)}"</span></div><p class="text-slate-700">${escapeHtml(f.detail)}</p>`;
+                findEl.appendChild(d);
+            });
+
+            currentIndentFindings = report.indentFindings || [];
+            document.getElementById('indent-filter-select').value = 'ALL';
+            const iBadge = document.getElementById('indent-mismatch-badge');
+            iBadge.textContent = `${currentIndentFindings.length} Paragraf Menyimpang`;
+            iBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${currentIndentFindings.length === 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`;
+            document.getElementById('indent-report-subtitle').textContent = `Memeriksa ${report.checkedNarrativeCount} paragraf naratif terhadap First Line ${activeRules.indentFirstLine.toFixed(2)} cm, Kiri ${activeRules.indentLeft.toFixed(2)} cm, Kanan ${activeRules.indentRight.toFixed(2)} cm`;
+            renderIndentReportTable(currentIndentFindings);
+
+            const fBadge = document.getElementById('forbidden-count-badge');
+            fBadge.textContent = `${report.forbiddenFindings.length} Temuan`;
+            fBadge.className = `px-2.5 py-1 rounded-lg text-xs font-bold ${report.forbiddenFindings.length === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+            const fList = document.getElementById('forbidden-list'); fList.innerHTML = '';
+            if (!report.forbiddenFindings.length) fList.innerHTML = '<div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-800">✅ Tidak ditemukan kata non-baku atau terlarang.</div>';
+            else report.forbiddenFindings.forEach(item => {
+                const c = document.createElement('div'); c.className = 'p-3 rounded-xl bg-rose-50/40 border border-rose-200/80 text-xs';
+                const hl = escapeHtml(item.context).replace(new RegExp(`\\b(${escapeRegExp(escapeHtml(item.word))})\\b`, 'gi'), '<mark class="bg-rose-200 text-rose-950 font-bold px-1 rounded">$1</mark>');
+                c.innerHTML = `<div class="flex justify-between mb-1"><span class="font-bold text-rose-700">Kata: "${escapeHtml(item.word)}"</span><span class="text-[11px] text-slate-400 font-mono">Paragraf #${item.paragraph}</span></div><p class="text-slate-700 italic">"${hl}"</p>`;
+                fList.appendChild(c);
+            });
+
+            const mBadge = document.getElementById('font-mismatch-badge');
+            mBadge.textContent = report.fontMismatches.length >= 15 ? '15+ Paragraf' : `${report.fontMismatches.length} Paragraf`;
+            mBadge.className = `px-2.5 py-1 rounded-lg text-xs font-bold ${report.fontMismatches.length === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`;
+            const mList = document.getElementById('font-mismatch-list'); mList.innerHTML = '';
+            if (!report.fontMismatches.length) mList.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-800">✨ Seluruh paragraf isi konsisten menggunakan ${escapeHtml(activeRules.fontFamily)} ${activeRules.fontSize} pt.</div>`;
+            else report.fontMismatches.forEach(item => {
+                const c = document.createElement('div'); c.className = 'p-3 rounded-xl bg-amber-50/40 border border-amber-200/80 text-xs';
+                c.innerHTML = `<div class="flex justify-between mb-1"><span class="font-bold text-amber-800">${escapeHtml(item.detail)}</span><span class="text-[11px] text-slate-400 font-mono">Paragraf #${item.paragraphNumber}</span></div><p class="text-slate-600">"${escapeHtml(item.snippet)}"</p>`;
+                mList.appendChild(c);
+            });
+
+            dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function filterIndentReportTable() {
+            const v = document.getElementById('indent-filter-select').value;
+            renderIndentReportTable(v === 'ALL' ? currentIndentFindings : currentIndentFindings.filter(i => i.errorType === v));
+        }
+
+        function renderIndentReportTable(list) {
+            const container = document.getElementById('indent-report-content');
+            if (!currentIndentFindings.length) {
+                container.innerHTML = `<div class="p-6"><div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-800">✅ <strong>Seluruh Indentansi Paragraf Isi Sesuai Standar!</strong> (First Line ${activeRules.indentFirstLine.toFixed(2)} cm)</div></div>`;
+                return;
+            }
+            if (!list.length) { container.innerHTML = '<div class="p-6 text-center text-xs text-slate-500">Tidak ada temuan untuk filter ini.</div>'; return; }
+            const clsMap = { NO_FIRST_LINE: 'bg-rose-50 text-rose-700 border-rose-200', WRONG_FIRST_LINE: 'bg-amber-50 text-amber-800 border-amber-200', HANGING: 'bg-purple-50 text-purple-800 border-purple-200', LEFT_RIGHT: 'bg-orange-50 text-orange-800 border-orange-200' };
+            const rows = list.map((it, idx) => `<tr class="hover:bg-slate-50/90"><td class="py-3 px-4 align-top font-mono text-xs text-slate-500 whitespace-nowrap"><span class="font-bold text-slate-800">#${idx + 1}</span><span class="block text-[11px] text-slate-400">Paragraf ${it.paragraphNumber}</span></td><td class="py-3 px-4 align-top text-xs"><span class="font-semibold text-slate-800">${escapeHtml(it.chapterContext)}</span><span class="block text-[11px] text-slate-400 font-mono mt-0.5">Est. Hal. ${it.estimatedPage}</span></td><td class="py-3 px-4 align-top text-xs text-slate-600 max-w-xs"><p class="italic">"${escapeHtml(it.snippet)}"</p></td><td class="py-3 px-4 align-top text-xs"><span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold border ${clsMap[it.errorType] || clsMap.NO_FIRST_LINE}">${escapeHtml(it.errorLabel)}</span><p class="text-[11px] text-slate-600 mt-1">${escapeHtml(it.detailText)}</p></td><td class="py-3 px-4 align-top font-mono text-[11px] whitespace-nowrap"><div class="text-rose-700 font-semibold">File: ${escapeHtml(it.detectedSummary)}</div><div class="text-emerald-700 mt-0.5">Wajib: ${escapeHtml(it.standardSummary)}</div></td></tr>`).join('');
+            container.innerHTML = `<div class="overflow-x-auto max-h-96 overflow-y-auto"><table class="w-full text-left border-collapse"><thead class="sticky top-0 z-10"><tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500"><th class="py-2.5 px-4">No / Paragraf</th><th class="py-2.5 px-4">Bab / Hal</th><th class="py-2.5 px-4">Cuplikan</th><th class="py-2.5 px-4">Kesalahan</th><th class="py-2.5 px-4">Terdeteksi vs Standar</th></tr></thead><tbody class="divide-y divide-slate-100">${rows}</tbody></table></div>`;
+        }
+
+        // ==================== DEMO & PEMROSESAN FILE ====================
+        function loadDemoAnalysis() {
+            syncRulesFromForm();
+            const pm = [];
+            for (let i = 0; i < 104; i++) pm.push({ spacing: 1.5, align: 'both' });
+            for (let i = 0; i < 4; i++) pm.push({ spacing: 1.5, align: 'left' });
+            for (let i = 0; i < 8; i++) pm.push({ spacing: 1.0, align: 'both' });
+
+            lastExtractedData = {
+                fileName: 'DRAFT_SKRIPSI_SISTEM_INFORMASI_2026_DEMO.docx',
+                paperWidthCm: 21.0, paperHeightCm: 29.7, marginTopCm: 4.0, marginLeftCm: 4.0, marginBottomCm: 2.54, marginRightCm: 2.54,
+                totalWords: 4820, nonEmptyParagraphCount: 164, bodyParagraphCount: 116,
+                fontUsageMap: { 'Times New Roman': 28450, 'Calibri': 2120, 'Arial': 480 },
+                paragraphFontInfo: [
+                    { paragraphNumber: 14, font: 'Times New Roman', sizePt: 12, snippet: 'Perkembangan teknologi informasi pada perguruan tinggi menuntut otomatisasi proses administrasi akademik...' },
+                    { paragraphNumber: 24, font: 'Calibri', sizePt: 11, snippet: 'Berdasarkan hasil observasi awal pada bagian administrasi akademik, proses pencatatan berkas masih manual...' }
+                ],
+                paragraphMetrics: pm, dominantSpacing: 1.5,
+                narrativeParagraphsIndent: [
+                    { paragraphNumber: 14, estimatedPage: 1, chapterContext: 'BAB I PENDAHULUAN', snippet: 'Perkembangan teknologi informasi pada perguruan tinggi...', firstLineCm: 1.27, hangingCm: 0, leftCm: 0, rightCm: 0, inTable: false, hasNumPr: false, isHeadingOrCentered: false, inBibliography: false },
+                    { paragraphNumber: 18, estimatedPage: 2, chapterContext: 'BAB I PENDAHULUAN', snippet: 'Berdasarkan hasil observasi awal pada bagian administrasi...', firstLineCm: 0.0, hangingCm: 0, leftCm: 0, rightCm: 0, inTable: false, hasNumPr: false, isHeadingOrCentered: false, inBibliography: false },
+                    { paragraphNumber: 42, estimatedPage: 5, chapterContext: 'BAB II TINJAUAN PUSTAKA', snippet: 'Struktur dokumen Office Open XML (OOXML) menyimpan...', firstLineCm: 0.75, hangingCm: 0, leftCm: 0, rightCm: 0, inTable: false, hasNumPr: false, isHeadingOrCentered: false, inBibliography: false }
+                ],
+                fullText: 'HALAMAN PENGESAHAN\nKATA PENGANTAR\nDAFTAR ISI\nBAB I PENDAHULUAN\nBAB II TINJAUAN PUSTAKA\nBAB III METODOLOGI\nBAB IV HASIL DAN PEMBAHASAN\nDAFTAR PUSTAKA',
+                numberingOutline: [
+                    { paragraphNumber: 8, level: 0, kind: 'BAB', label: 'BAB I', numericValue: 1, text: 'BAB I PENDAHULUAN' },
+                    { paragraphNumber: 12, level: 1, kind: 'A.', label: 'A.', numericValue: 1, text: 'A. Latar Belakang' },
+                    { paragraphNumber: 18, level: 2, kind: '1.', label: '1.', numericValue: 1, text: '1. Perkembangan sistem informasi' },
+                    { paragraphNumber: 45, level: 2, kind: '1.', label: '3.', numericValue: 3, text: '3. Lompat urutan tanpa nomor 2' }
+                ],
+                paragraphsText: ['Dalam penelitian ini saya mengamati bahwa banyak mahasiswa sering keliru mengatur margin.', 'Struktur OpenXML memudahkan ekstraksi metadata utk validasi otomatis.']
+            };
+            lastIsDemo = true; lastUploadedFile = null; lastExistingComments = [];
+            lastReport = evaluateAgainstRules(lastExtractedData, activeRules);
+            renderAuditDashboard(lastReport, true);
+            showToast('Menampilkan simulasi hasil audit lengkap.', 'info');
+        }
+
+        async function processDocxFile(file) {
+            if (!file) return;
+            if (!file.name.toLowerCase().endsWith('.docx')) { showToast('Format tidak didukung. Pilih file .docx.', 'error'); return; }
+            if (file.size > MAX_FILE_BYTES) { showToast('File melebihi batas 50 MB.', 'error'); return; }
+            if (typeof JSZip === 'undefined') { showToast('Library JSZip belum termuat.', 'error'); return; }
+
+            syncRulesFromForm();
+            const loadingEl = document.getElementById('loading-indicator');
+            loadingEl.classList.remove('hidden');
+
+            try {
+                // Baca buffer secara lokal hanya selama proses parsing agar tidak tertahan di RAM
+                const arrayBuffer = await file.arrayBuffer();
+                lastUploadedFile = file;
+                lastFileName = file.name;
+                const zip = await JSZip.loadAsync(arrayBuffer);
+
+                const docXmlFile = zip.file('word/document.xml');
+                if (!docXmlFile) throw new Error('word/document.xml tidak ditemukan.');
+                const parser = new DOMParser();
+                const docXml = parser.parseFromString(await docXmlFile.async('string'), 'application/xml');
+                if (docXml.getElementsByTagName('parsererror').length > 0) throw new Error('XML dokumen Word rusak.');
+
+                const readOptXml = async (path) => { const f = zip.file(path); return f ? parser.parseFromString(await f.async('string'), 'application/xml') : null; };
+                const [stylesXml, themeXml, numberingXml, commentsXml] = await Promise.all([
+                    readOptXml('word/styles.xml'), readOptXml('word/theme/theme1.xml'),
+                    readOptXml('word/numbering.xml'), readOptXml('word/comments.xml')
+                ]);
+
+                lastExtractedData = extractDocumentMetrics(docXml, stylesXml, themeXml, numberingXml, file.name);
+                lastIsDemo = false;
+                lastReport = evaluateAgainstRules(lastExtractedData, activeRules);
+                lastExistingComments = commentsXml ? parseExistingDcComments(docXml, commentsXml) : [];
+                renderAuditDashboard(lastReport, false);
+                showToast(`Analisis selesai: "${file.name}"`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`Gagal membaca file: ${err.message || 'Dokumen rusak/terenkripsi.'}`, 'error');
+            } finally {
+                loadingEl.classList.add('hidden');
+            }
+        }
+
+        function reAnalyzeCurrentFile() { applyRulesAndReEvaluate(false); if (lastExtractedData) showToast('Aturan diterapkan ulang.', 'info'); }
+        function clearResults() {
+            lastExtractedData = null; lastIsDemo = false; lastUploadedFile = null; lastFileName = '';
+            lastReport = null; lastExistingComments = []; currentIndentFindings = [];
+            document.getElementById('results-dashboard').classList.add('hidden');
+            document.getElementById('empty-state').classList.remove('hidden');
+            showToast('Hasil audit dihapus.', 'info');
+        }
+
+        // ==================== ANOTASI KOMENTAR & AUTO-FIX (.DOCX) ====================
+        function escXmlAttr(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+        function escXmlText(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+        function refreshCommentStatus(key, param, paraIdx, data, rules, report) {
+            const tol = 0.15;
+            let resolved = false, concern = '', detail = '';
+            switch (key) {
+                case 'PAPER': { const t = PAPER_DIMENSIONS[rules.paperSize] || PAPER_DIMENSIONS['A4']; resolved = Math.abs(data.paperWidthCm - t.widthCm) <= 0.25 && Math.abs(data.paperHeightCm - t.heightCm) <= 0.25; concern = 'Ukuran kertas'; detail = resolved ? `Sudah ${t.name}` : `Terdeteksi ${data.paperWidthCm}×${data.paperHeightCm} cm`; break; }
+                case 'MARGIN-TOP': case 'MARGIN-LEFT': case 'MARGIN-BOTTOM': case 'MARGIN-RIGHT': { const side = key.split('-')[1], got = data[{ TOP: 'marginTopCm', LEFT: 'marginLeftCm', BOTTOM: 'marginBottomCm', RIGHT: 'marginRightCm' }[side]], want = rules[{ TOP: 'marginTop', LEFT: 'marginLeft', BOTTOM: 'marginBottom', RIGHT: 'marginRight' }[side]]; resolved = Math.abs(got - want) <= tol; concern = `Margin ${side.toLowerCase()}`; detail = resolved ? `Sudah ${got} cm` : `${got} cm, wajib ${want} cm`; break; }
+                case 'FONTDEF': { const sorted = Object.entries(data.fontUsageMap || {}).sort((a, b) => b[1] - a[1]); const tot = sorted.reduce((a, [, c]) => a + c, 0) || 1; const ratio = Math.round((sorted.filter(([f]) => f.toLowerCase().includes(rules.fontFamily.toLowerCase())).reduce((a, [, c]) => a + c, 0) / tot) * 100); resolved = ratio >= 85; concern = 'Jenis font'; detail = resolved ? `Sudah ${rules.fontFamily}` : `${ratio}% sesuai`; break; }
+                case 'SPACING': { const pm = data.paragraphMetrics || [], ratio = pm.length ? Math.round(pm.filter(m => Math.abs(m.spacing - rules.lineSpacing) <= 0.1).length / pm.length * 100) : 100; resolved = ratio >= 80; concern = 'Spasi baris'; detail = resolved ? `Sudah ${rules.lineSpacing}` : `Dominan ${data.dominantSpacing}`; break; }
+                case 'ALIGN': { const pm = data.paragraphMetrics || [], ratio = pm.length ? Math.round(pm.filter(m => m.align === rules.alignment).length / pm.length * 100) : 100; resolved = ratio >= 80; concern = 'Perataan teks'; detail = resolved ? 'Sesuai' : `${ratio}% sesuai`; break; }
+                case 'NUMSCHEME': { const sch = report.numberingReport ? report.numberingReport.scheme : 'none'; resolved = sch === 'hierarchical'; concern = 'Skema penomoran'; detail = resolved ? 'Hierarki sesuai' : `Terdeteksi: ${sch}`; break; }
+                case 'CHAPTER': { const norm = (data.fullText || '').toUpperCase().replace(/\s+/g, ' '); const miss = (param || '').split(',').map(s => s.trim()).filter(t => t && !norm.includes(t.toUpperCase().replace(/\s+/g, ' '))); resolved = miss.length === 0; concern = 'Kelengkapan bab'; detail = resolved ? 'Lengkap' : `Belum ada: ${miss.join(', ')}`; break; }
+                case 'WORDS': { resolved = data.totalWords >= rules.minWords; concern = 'Jumlah kata'; detail = resolved ? `Sudah ${data.totalWords} kata` : `${data.totalWords}/${rules.minWords} kata`; break; }
+                case 'INDENT': { const f = (report.indentFindings || []).find(x => x.paragraphNumber === paraIdx); resolved = !f; concern = `Indentasi ¶${paraIdx}`; detail = resolved ? 'Sesuai' : f.detailText; break; }
+                case 'FONTPARA': { const f = (report.fontMismatches || []).find(x => x.paragraphNumber === paraIdx); resolved = !f; concern = `Font ¶${paraIdx}`; detail = resolved ? 'Sesuai' : f.detail; break; }
+                case 'NUMPARA': { const fs = (report.numberingReport && report.numberingReport.findings || []).filter(x => x.paragraphNumber === paraIdx); resolved = fs.length === 0; concern = `Penomoran ¶${paraIdx}`; detail = resolved ? 'Urutan benar' : fs.map(x => x.detail).join(' '); break; }
+                case 'FORBID': { const w = (param || '').toLowerCase(), txt = ((data.paragraphsText || [])[paraIdx - 1] || '').toLowerCase(); resolved = !w || !txt.includes(w); concern = `Kata "${param}"`; detail = resolved ? 'Sudah diperbaiki' : 'Masih ditemukan'; break; }
+                default: resolved = true; concern = 'Pemeriksaan'; detail = 'Sudah tepat';
+            }
+            return { resolved, message: resolved ? `✓ Sudah tepat — ${concern}: ${detail}` : `⚠ Perlu revisi — ${concern}: ${detail}` };
+        }
+
+        function buildNewComments(report, data, rules) {
+            const out = [], add = (key, param, paraIdx) => { const r = refreshCommentStatus(key, param, paraIdx, data, rules, report); if (!r.resolved) out.push({ key, param, paraIdx, message: r.message }); };
+            const fc = p => report.checks.find(c => c.parameter === p);
+            if (fc('Ukuran Kertas') && !fc('Ukuran Kertas').passed) add('PAPER', '', 0);
+            if (Math.abs(data.marginTopCm - rules.marginTop) > 0.15) add('MARGIN-TOP', String(rules.marginTop), 0);
+            if (Math.abs(data.marginLeftCm - rules.marginLeft) > 0.15) add('MARGIN-LEFT', String(rules.marginLeft), 0);
+            if (Math.abs(data.marginBottomCm - rules.marginBottom) > 0.15) add('MARGIN-BOTTOM', String(rules.marginBottom), 0);
+            if (Math.abs(data.marginRightCm - rules.marginRight) > 0.15) add('MARGIN-RIGHT', String(rules.marginRight), 0);
+            if (fc('Jenis & Ukuran Font Isi') && !fc('Jenis & Ukuran Font Isi').passed) add('FONTDEF', rules.fontFamily, 0);
+            if (fc('Spasi Baris (Line Spacing)') && !fc('Spasi Baris (Line Spacing)').passed) add('SPACING', String(rules.lineSpacing), 0);
+            if (fc('Perataan Paragraf Isi') && !fc('Perataan Paragraf Isi').passed) add('ALIGN', rules.alignment, 0);
+            if (rules.validateNumbering && report.numberingReport && report.numberingReport.scheme !== 'hierarchical') add('NUMSCHEME', '', 0);
+            const missing = (report.chapterResults || []).filter(c => !c.found).map(c => c.title);
+            if (missing.length) add('CHAPTER', missing.join(','), 0);
+            if (fc('Minimal Jumlah Kata') && !fc('Minimal Jumlah Kata').passed) add('WORDS', String(rules.minWords), 0);
+            (report.indentFindings || []).forEach(f => add('INDENT', '', f.paragraphNumber));
+            (report.fontMismatches || []).forEach(f => add('FONTPARA', rules.fontFamily + '|' + rules.fontSize, f.paragraphNumber));
+            (report.numberingReport && report.numberingReport.findings || []).forEach(f => add('NUMPARA', '', f.paragraphNumber));
+            (report.forbiddenFindings || []).forEach(f => add('FORBID', f.word, f.paragraph));
+            return out;
+        }
+
+        function parseExistingDcComments(docXml, commentsXml) {
+            const out = []; if (!commentsXml) return out;
+            const elemToIndex = new Map(); let n = 0;
+            getWElements(docXml, 'p').forEach(p => { if (getWElements(p, 't').map(t => t.textContent).join('').trim()) elemToIndex.set(p, ++n); });
+            const idToParaIdx = {};
+            getWElements(docXml, 'commentRangeStart').forEach(rs => {
+                const id = getWAttr(rs, 'id'); if (id === null) return;
+                let cur = rs.parentNode, pIdx = null;
+                while (cur) { if (cur.localName === 'p' || cur.nodeName === 'w:p') { pIdx = elemToIndex.get(cur) || null; break; } cur = cur.parentNode; }
+                idToParaIdx[String(id)] = pIdx;
+            });
+            getWElements(commentsXml, 'comment').forEach(c => {
+                const author = getWAttr(c, 'author') || '', initials = getWAttr(c, 'initials') || '';
+                if (author !== 'DocuCheck' && !initials.startsWith('DC|')) return;
+                const id = getWAttr(c, 'id'), parts = initials.startsWith('DC|') ? initials.split('|') : [];
+                const paraIdx = idToParaIdx[String(id)];
+                if (paraIdx != null) out.push({ id: String(id), key: parts[1] || '', param: parts.slice(2).join('|'), paraIdx });
+            });
+            return out;
+        }
+
+        function injectCommentRange(docXml, paraEl, id) {
+            const start = docXml.createElementNS(W_NS, 'w:commentRangeStart'); start.setAttributeNS(W_NS, 'w:id', String(id));
+            const end = docXml.createElementNS(W_NS, 'w:commentRangeEnd'); end.setAttributeNS(W_NS, 'w:id', String(id));
+            const r = docXml.createElementNS(W_NS, 'w:r'), rPr = docXml.createElementNS(W_NS, 'w:rPr'), rStyle = docXml.createElementNS(W_NS, 'w:rStyle'), ref = docXml.createElementNS(W_NS, 'w:commentReference');
+            rStyle.setAttributeNS(W_NS, 'w:val', 'CommentReference'); ref.setAttributeNS(W_NS, 'w:id', String(id));
+            rPr.appendChild(rStyle); r.appendChild(rPr); r.appendChild(ref);
+            let pPr = null;
+            for (const cn of paraEl.childNodes) { if (cn.localName === 'pPr' || cn.nodeName === 'w:pPr') { pPr = cn; break; } }
+            if (pPr && pPr.nextSibling) paraEl.insertBefore(start, pPr.nextSibling); else if (pPr) paraEl.appendChild(start); else paraEl.insertBefore(start, paraEl.firstChild);
+            paraEl.appendChild(end); paraEl.appendChild(r);
+        }
+
+        async function generateAnnotatedDocx() {
+            if (!lastUploadedFile || !lastExtractedData || !lastReport) { showToast('Unggah file .docx terlebih dahulu.', 'error'); return; }
+            if (typeof JSZip === 'undefined') { showToast('Library JSZip belum termuat.', 'error'); return; }
+            const btn = document.getElementById('btn-annotate'), lbl = btn.querySelector('.btn-label');
+            btn.disabled = true; lbl.textContent = 'Menyiapkan…';
+            try {
+                const buf = await lastUploadedFile.arrayBuffer();
+                const zip = await JSZip.loadAsync(buf);
+                const parser = new DOMParser();
+                const docXml = parser.parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
+                const cFile = zip.file('word/comments.xml');
+                const existingCommentsXml = cFile ? parser.parseFromString(await cFile.async('string'), 'application/xml') : null;
+                const existing = existingCommentsXml ? parseExistingDcComments(docXml, existingCommentsXml) : [];
+                const newFindings = buildNewComments(lastReport, lastExtractedData, activeRules);
+                const nonEmpty = getWElements(docXml, 'p').filter(p => getWElements(p, 't').map(t => t.textContent).join('').trim());
+
+                let nextId = 0;
+                getWElements(docXml, 'commentRangeStart').forEach(rs => { const n = parseInt(getWAttr(rs, 'id'), 10); if (!isNaN(n) && n >= nextId) nextId = n + 1; });
+                if (existingCommentsXml) getWElements(existingCommentsXml, 'comment').forEach(c => { const n = parseInt(getWAttr(c, 'id'), 10); if (!isNaN(n) && n >= nextId) nextId = n + 1; });
+
+                const finalComments = [], covered = new Set();
+                existing.forEach(ex => {
+                    const { message } = refreshCommentStatus(ex.key, ex.param, ex.paraIdx, lastExtractedData, activeRules, lastReport);
+                    finalComments.push({ id: ex.id, key: ex.key, param: ex.param, message });
+                    covered.add(ex.key + '|' + ex.paraIdx);
+                });
+                newFindings.forEach(nf => {
+                    const pIdx = nf.paraIdx === 0 ? 1 : nf.paraIdx, sig = nf.key + '|' + pIdx;
+                    if (covered.has(sig) || !nonEmpty[pIdx - 1]) return;
+                    const id = String(nextId++);
+                    injectCommentRange(docXml, nonEmpty[pIdx - 1], id);
+                    finalComments.push({ id, key: nf.key, param: nf.param, message: nf.message });
+                    covered.add(sig);
+                });
+
+                const iso = new Date().toISOString();
+                const cXmlStr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+                    finalComments.map(c => `<w:comment w:id="${escXmlAttr(c.id)}" w:author="DocuCheck" w:date="${iso}" w:initials="${escXmlAttr('DC|' + c.key + '|' + (c.param || ''))}"><w:p><w:r><w:t xml:space="preserve">${escXmlText(c.message)}</w:t></w:r></w:p></w:comment>`).join('') + '</w:comments>';
+
+                let newDocStr = new XMLSerializer().serializeToString(docXml);
+                if (!newDocStr.startsWith('<?xml')) newDocStr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + newDocStr;
+                zip.file('word/document.xml', newDocStr);
+                zip.file('word/comments.xml', cXmlStr);
+
+                const ctFile = zip.file('[Content_Types].xml');
+                if (ctFile) { const ct = await ctFile.async('string'); if (!ct.includes('/word/comments.xml')) zip.file('[Content_Types].xml', ct.replace('</Types>', `<Override PartName="/word/comments.xml" ContentType="${DC_CT_COMMENTS}"/></Types>`)); }
+                const relsFile = zip.file('word/_rels/document.xml.rels');
+                if (relsFile) { const rels = await relsFile.async('string'); if (!rels.includes('relationships/comments')) zip.file('word/_rels/document.xml.rels', rels.replace('</Relationships>', `<Relationship Id="rIdDcComments99" Type="${DC_REL_COMMENTS}" Target="comments.xml"/></Relationships>`)); }
+
+                const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+                triggerDownload(blob, (lastFileName || 'dokumen').replace(/\.docx$/i, '') + '_berkomentar.docx');
+                showToast(`Komentar tertanam: ${finalComments.length} total.`, 'success');
+            } catch (err) {
+                showToast(`Gagal membaca ulang/anotasi file: ${err.message || err}`, 'error');
+            } finally { btn.disabled = false; lbl.textContent = 'Unduh .docx Berkomentar'; }
+        }
+
+        function ensurePPr(docXml, pEl) { let pPr = getWElements(pEl, 'pPr')[0]; if (!pPr) { pPr = docXml.createElementNS(W_NS, 'w:pPr'); pEl.insertBefore(pPr, pEl.firstChild); } return pPr; }
+        function setOrReplaceWChild(docXml, parent, localName, attrs) {
+            let el = getWElements(parent, localName)[0];
+            if (!el) { el = docXml.createElementNS(W_NS, 'w:' + localName); parent.appendChild(el); }
+            if (attrs) for (const k in attrs) { if (attrs[k] == null) { el.removeAttributeNS(W_NS, k); el.removeAttribute('w:' + k); } else el.setAttributeNS(W_NS, 'w:' + k, String(attrs[k])); }
+            return el;
+        }
+        function setFontOnRPr(docXml, rPr, family, sizeHp) {
+            let rf = getWElements(rPr, 'rFonts')[0];
+            if (!rf) { rf = docXml.createElementNS(W_NS, 'w:rFonts'); rPr.insertBefore(rf, rPr.firstChild); }
+            rf.setAttributeNS(W_NS, 'w:ascii', family); rf.setAttributeNS(W_NS, 'w:hAnsi', family); rf.setAttributeNS(W_NS, 'w:cs', family);
+            if (sizeHp) {
+                ['sz', 'szCs'].forEach(tag => {
+                    let s = getWElements(rPr, tag)[0];
+                    if (!s) { s = docXml.createElementNS(W_NS, 'w:' + tag); rPr.appendChild(s); }
+                    s.setAttributeNS(W_NS, 'w:val', String(sizeHp));
+                });
+            }
+        }
+
+        async function generateAutoFixedDocx() {
+            if (!lastUploadedFile || !lastExtractedData) { showToast('Unggah file .docx terlebih dahulu.', 'error'); return; }
+            if (typeof JSZip === 'undefined') { showToast('Library JSZip belum termuat.', 'error'); return; }
+            const btn = document.getElementById('btn-autofix'), lbl = btn.querySelector('.btn-label');
+            btn.disabled = true; lbl.textContent = 'Memperbaiki…';
+            try {
+                const buf = await lastUploadedFile.arrayBuffer();
+                const zip = await JSZip.loadAsync(buf);
+                const parser = new DOMParser();
+                const docXml = parser.parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
+                const stylesFile = zip.file('word/styles.xml');
+                const stylesXml = stylesFile ? parser.parseFromString(await stylesFile.async('string'), 'application/xml') : null;
+
+                const rules = activeRules, tp = PAPER_DIMENSIONS[rules.paperSize] || PAPER_DIMENSIONS['A4'];
+                const fontFam = rules.fontFamily || 'Times New Roman', sizeHp = String(Math.round((rules.fontSize || 12) * 2));
+                const lineTw = Math.round((rules.lineSpacing || 1.5) * 240), firstTw = cmToTwips(rules.indentFirstLine), tabTw = cmToTwips(rules.numberingTabCm || 1.27);
+
+                if (stylesXml) {
+                    const dd = getWElements(stylesXml, 'docDefaults')[0];
+                    if (dd) { const rpd = getWElements(dd, 'rPrDefault')[0]; if (rpd) { const rp = getWElements(rpd, 'rPr')[0]; if (rp) setFontOnRPr(stylesXml, rp, fontFam, sizeHp); } }
+                    getWElements(stylesXml, 'style').forEach(st => { if (getWAttr(st, 'styleId') === 'Normal') { let rp = getWElements(st, 'rPr')[0]; if (!rp) { rp = stylesXml.createElementNS(W_NS, 'w:rPr'); st.appendChild(rp); } setFontOnRPr(stylesXml, rp, fontFam, sizeHp); } });
+                }
+
+                getWElements(docXml, 'sectPr').forEach(sp => {
+                    setOrReplaceWChild(docXml, sp, 'pgSz', { w: cmToTwips(tp.widthCm), h: cmToTwips(tp.heightCm) });
+                    setOrReplaceWChild(docXml, sp, 'pgMar', { top: cmToTwips(rules.marginTop), left: cmToTwips(rules.marginLeft), bottom: cmToTwips(rules.marginBottom), right: cmToTwips(rules.marginRight) });
+                });
+
+                let bodyCnt = 0, currentChap = '';
+                getWElements(docXml, 'p').forEach(p => {
+                    const pText = getWElements(p, 't').map(t => t.textContent).join('').trim();
+                    if (!pText) return;
+                    const wc = pText.split(/\s+/).filter(Boolean).length, up = pText.toUpperCase().replace(/\s+/g, ' ');
+                    if (/^(BAB\s+[IVX0-9]+|DAFTAR PUSTAKA|KATA PENGANTAR|DAFTAR ISI|HALAMAN PENGESAHAN)\b/.test(up) && wc <= 12) currentChap = up;
+                    const inBib = /DAFTAR PUSTAKA/.test(currentChap);
+                    const pPr0 = getWElements(p, 'pPr')[0], pStyle = pPr0 ? getWElements(pPr0, 'pStyle')[0] : null;
+                    const isHead = /heading|judul|bab|title/i.test(pStyle ? (getWAttr(pStyle, 'val') || '') : '') || (pPr0 ? getWElements(pPr0, 'outlineLvl').length > 0 : false);
+                    const hasNumPr = pPr0 ? getWElements(pPr0, 'numPr').length > 0 : false;
+                    const jc = pPr0 ? getWElements(pPr0, 'jc')[0] : null, pAlign = jc ? (getWAttr(jc, 'val') || '') : '';
+                    const numInfo = detectManualNumbering(pText);
+                    const ppPr = ensurePPr(docXml, p);
+
+                    if (wc >= 8 && !numInfo && !hasNumPr && !isHead && pAlign !== 'center' && !isInsideTableCell(p) && !inBib) {
+                        const sp = setOrReplaceWChild(docXml, ppPr, 'spacing', {}); sp.setAttributeNS(W_NS, 'w:line', String(lineTw)); sp.setAttributeNS(W_NS, 'w:lineRule', 'auto');
+                        setOrReplaceWChild(docXml, ppPr, 'jc', { val: rules.alignment === 'left' ? 'left' : 'both' });
+                        const ind = setOrReplaceWChild(docXml, ppPr, 'ind', {}); ind.setAttributeNS(W_NS, 'w:firstLine', String(firstTw)); ind.removeAttributeNS(W_NS, 'hanging'); ind.removeAttribute('w:hanging');
+                        bodyCnt++;
+                    }
+                    if (numInfo && numInfo.level >= 0 && !isInsideTableCell(p)) {
+                        const ind = setOrReplaceWChild(docXml, ppPr, 'ind', {});
+                        if (numInfo.level === 0 && pAlign !== 'center') { ind.setAttributeNS(W_NS, 'w:left', '0'); ind.setAttributeNS(W_NS, 'w:firstLine', '0'); }
+                        else if (numInfo.level > 0) ind.setAttributeNS(W_NS, 'w:left', String((numInfo.level - 1) * tabTw));
+                    }
+                    getWElements(p, 'r').forEach(r => {
+                        let rp = getWElements(r, 'rPr')[0]; if (!rp) { rp = docXml.createElementNS(W_NS, 'w:rPr'); r.insertBefore(rp, r.firstChild); }
+                        setFontOnRPr(docXml, rp, fontFam, !isHead ? sizeHp : null);
+                    });
+                });
+
+                let newDoc = new XMLSerializer().serializeToString(docXml);
+                if (!newDoc.startsWith('<?xml')) newDoc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + newDoc;
+                zip.file('word/document.xml', newDoc);
+                if (stylesXml) {
+                    let newSt = new XMLSerializer().serializeToString(stylesXml);
+                    if (!newSt.startsWith('<?xml')) newSt = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + newSt;
+                    zip.file('word/styles.xml', newSt);
+                }
+
+                const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+                triggerDownload(blob, (lastFileName || 'dokumen').replace(/\.docx$/i, '') + '_perbaikan.docx');
+                showToast(`Perbaikan otomatis diterapkan (${bodyCnt} paragraf isi diperbarui).`, 'success');
+            } catch (err) {
+                showToast(`Gagal memperbaiki file: ${err.message || err}`, 'error');
+            } finally { btn.disabled = false; lbl.textContent = 'Unduh .docx Versi Perbaikan'; }
+        }
+
+        // ==================== GENERATOR TEMPLATE LENGKAP & PER HALAMAN ====================
+        function openTemplateModal() {
+            syncRulesFromForm(); renderTemplateModalOptions();
+            document.getElementById('template-modal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+        function closeTemplateModal() {
+            document.getElementById('template-modal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+        function selectTemplateFormat(id) { selectedTemplateFormatId = id; renderTemplateModalOptions(); }
+
+        function renderTemplateModalOptions() {
+            const fGrid = document.getElementById('template-format-grid'); fGrid.innerHTML = '';
+            TEMPLATE_FORMATS.forEach(fmt => {
+                const active = fmt.id === selectedTemplateFormatId;
+                const p = PAPER_DIMENSIONS[activeRules.paperSize] || PAPER_DIMENSIONS['A4'];
+                const desc = fmt.id === 'custom-active'
+                    ? `${p.name} · ${activeRules.marginTop}-${activeRules.marginLeft}-${activeRules.marginBottom}-${activeRules.marginRight} cm · ${activeRules.fontFamily} ${activeRules.fontSize} pt · ${activeRules.lineSpacing} spasi`
+                    : fmt.desc;
+                const b = document.createElement('button'); b.type = 'button'; b.onclick = () => selectTemplateFormat(fmt.id);
+                b.className = `text-left p-3 rounded-xl border transition cursor-pointer ${active ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/30' : 'bg-white border-slate-200 hover:bg-slate-50'}`;
+                b.innerHTML = `<div class="flex items-center justify-between gap-1.5 mb-1"><span class="text-xs font-bold ${active ? 'text-brand-900' : 'text-slate-800'}">${escapeHtml(fmt.name)}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}">${escapeHtml(fmt.badge)}</span></div><p class="text-[11px] text-slate-500 leading-snug">${escapeHtml(desc)}</p>`;
+                fGrid.appendChild(b);
+            });
+
+            const pGrid = document.getElementById('template-parts-grid'); pGrid.innerHTML = '';
+            TEMPLATE_PARTS.forEach(part => {
+                const b = document.createElement('button'); b.type = 'button'; b.onclick = () => downloadSinglePartTemplate(part.id);
+                b.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white hover:bg-emerald-50/60 border border-slate-200 hover:border-emerald-300 text-left transition cursor-pointer group';
+                b.innerHTML = `<div class="min-w-0"><p class="text-xs font-semibold text-slate-800 group-hover:text-emerald-900 truncate">${escapeHtml(part.title)}</p><p class="text-[10px] text-slate-500 truncate">${escapeHtml(part.pageRule)}</p></div><span class="shrink-0 w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-emerald-600 text-slate-600 group-hover:text-white flex items-center justify-center transition"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg></span>`;
+                pGrid.appendChild(b);
+            });
+        }
+
+        function getTemplateConfigFromModal() {
+            const preset = TEMPLATE_FORMATS.find(f => f.id === selectedTemplateFormatId) || TEMPLATE_FORMATS[0];
+            const rules = preset.rules ? { ...activeRules, ...preset.rules } : { ...activeRules };
+            const numberingScheme = document.getElementById('tpl-numbering-scheme').value || 'hierarchical';
+            if (document.getElementById('tpl-sync-rules').checked && preset.rules) {
+                activeRules = { ...activeRules, ...preset.rules };
+                populateRulesForm(activeRules);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
+                if (lastExtractedData) { lastReport = evaluateAgainstRules(lastExtractedData, activeRules); renderAuditDashboard(lastReport, lastIsDemo); }
+            }
+            return { rules, numberingScheme, presetId: preset.id };
+        }
+
+        async function createDocxBlobFromXml(xmlPkg) {
+            const zip = new JSZip();
+            Object.entries({
+                '[Content_Types].xml': xmlPkg.contentTypes, '_rels/.rels': xmlPkg.rootRels,
+                'word/document.xml': xmlPkg.document, 'word/_rels/document.xml.rels': xmlPkg.docRels,
+                'word/styles.xml': xmlPkg.styles, 'word/numbering.xml': xmlPkg.numbering,
+                'word/header1.xml': xmlPkg.header1, 'word/header2.xml': xmlPkg.header2,
+                'word/footer1.xml': xmlPkg.footer1, 'word/footer2.xml': xmlPkg.footer2
+            }).forEach(([path, content]) => zip.file(path, content));
+            return await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+        }
+
+        async function downloadCompleteTemplate() {
+            if (typeof JSZip === 'undefined') { showToast('Library JSZip belum termuat.', 'error'); return; }
+            const { rules, numberingScheme, presetId } = getTemplateConfigFromModal();
+            triggerDownload(await createDocxBlobFromXml(buildTemplatePackageXml(rules, { mode: 'complete', numberingScheme })), `Template_Skripsi_Lengkap_${presetId}.docx`);
+            showToast('Template lengkap (12 bagian terpisah per halaman) berhasil diunduh.', 'success');
+        }
+        async function downloadSinglePartTemplate(partId) {
+            if (typeof JSZip === 'undefined') { showToast('Library JSZip belum termuat.', 'error'); return; }
+            const { rules, numberingScheme, presetId } = getTemplateConfigFromModal();
+            triggerDownload(await createDocxBlobFromXml(buildTemplatePackageXml(rules, { mode: 'part', partId, numberingScheme })), `${partId}_${presetId}.docx`);
+            showToast(`Template "${partId.replace(/_/g, ' ')}" berhasil diunduh.`, 'success');
+        }
+        async function downloadAllPartsAsZip() {
+            if (typeof JSZip === 'undefined') { showToast('Library JSZip belum termuat.', 'error'); return; }
+            const { rules, numberingScheme, presetId } = getTemplateConfigFromModal();
+            const bundle = new JSZip();
+            bundle.file(`00_Template_Skripsi_Lengkap_${presetId}.docx`, await createDocxBlobFromXml(buildTemplatePackageXml(rules, { mode: 'complete', numberingScheme })));
+            for (const part of TEMPLATE_PARTS) bundle.file(`${part.id}_${presetId}.docx`, await createDocxBlobFromXml(buildTemplatePackageXml(rules, { mode: 'part', partId: part.id, numberingScheme })));
+            triggerDownload(await bundle.generateAsync({ type: 'blob' }), `Paket_Template_Skripsi_${presetId}.zip`);
+            showToast('Paket ZIP (Template Lengkap + 12 file terpisah) berhasil diunduh.', 'success');
+        }
+
+        function buildTemplatePackageXml(rules, options) {
+            const mode = (options && options.mode) || 'complete', partId = options && options.partId, scheme = (options && options.numberingScheme) || 'hierarchical';
+            const fontFam = rules.fontFamily || 'Times New Roman', sizeHp = String(Math.round((rules.fontSize || 12) * 2)), titleSizeHp = String(Math.round(((rules.fontSize || 12) + 2) * 2));
+            const lineTw = Math.round((rules.lineSpacing || 1.5) * 240), singleTw = 240, firstLineTw = cmToTwips(rules.indentFirstLine != null ? rules.indentFirstLine : 1.27), tabTw = cmToTwips(rules.numberingTabCm || 1.27);
+            const paper = PAPER_DIMENSIONS[rules.paperSize] || PAPER_DIMENSIONS['A4'], paperW = cmToTwips(paper.widthCm), paperH = cmToTwips(paper.heightCm);
+            const mT = cmToTwips(rules.marginTop), mL = cmToTwips(rules.marginLeft), mB = cmToTwips(rules.marginBottom), mR = cmToTwips(rules.marginRight);
+            const contentW = Math.max(4000, paperW - mL - mR), bodyAlign = rules.alignment === 'left' ? 'left' : 'both';
+            const W = W_NS, R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+            const rPrXml = (sz, b, i) => `<w:rPr><w:rFonts w:ascii="${escXmlAttr(fontFam)}" w:hAnsi="${escXmlAttr(fontFam)}" w:cs="${escXmlAttr(fontFam)}"/>${b ? '<w:b/><w:bCs/>' : ''}${i ? '<w:i/><w:iCs/>' : ''}<w:sz w:val="${sz || sizeHp}"/><w:szCs w:val="${sz || sizeHp}"/></w:rPr>`;
+            const para = (txt, o = {}) => {
+                const sz = o.sizeHp || sizeHp;
+                let ppr = '<w:pPr>';
+                if (o.pageBreakBefore) ppr += '<w:pageBreakBefore/>';
+                if (o.outlineLvl != null) ppr += `<w:outlineLvl w:val="${o.outlineLvl}"/>`;
+                if (o.align) ppr += `<w:jc w:val="${o.align}"/>`;
+                if (o.dotTabPos) ppr += `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${o.dotTabPos}"/></w:tabs>`;
+                ppr += `<w:spacing w:line="${o.lineTw || lineTw}" w:lineRule="auto"${o.afterTw != null ? ` w:after="${o.afterTw}"` : ''}/>`;
+                let ind = '';
+                if (o.leftTw != null) ind += ` w:left="${o.leftTw}"`;
+                if (o.firstLineTw != null) ind += ` w:firstLine="${o.firstLineTw}"`;
+                if (o.hangingTw != null) ind += ` w:hanging="${o.hangingTw}"`;
+                if (ind) ppr += `<w:ind${ind}/>`;
+                ppr += '</w:pPr>';
+                if (o.tabText != null) return `<w:p>${ppr}<w:r>${rPrXml(sz, o.bold, o.italic)}<w:t xml:space="preserve">${escXmlText(txt)}</w:t></w:r><w:r>${rPrXml(sz, false, false)}<w:tab/><w:t>${escXmlText(o.tabText)}</w:t></w:r></w:p>`;
+                return `<w:p>${ppr}<w:r>${rPrXml(sz, o.bold, o.italic)}<w:t xml:space="preserve">${escXmlText(txt)}</w:t></w:r></w:p>`;
+            };
+            const emptyLine = (n = 1) => `<w:p><w:pPr><w:spacing w:line="${singleTw}" w:lineRule="auto" w:after="0"/></w:pPr></w:p>`.repeat(n);
+            const subHead = (title, ilvl, numId, numDot) => scheme === 'numeric-dot'
+                ? para(`${numDot} ${title}`, { align: 'left', bold: true, outlineLvl: Math.min(8, ilvl + 1) })
+                : `<w:p><w:pPr><w:numPr><w:ilvl w:val="${ilvl}"/><w:numId w:val="${numId}"/></w:numPr><w:outlineLvl w:val="${Math.min(8, ilvl + 1)}"/><w:spacing w:line="${lineTw}" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr><w:r>${rPrXml(sizeHp, true, false)}<w:t xml:space="preserve">${escXmlText(title)}</w:t></w:r></w:p>`;
+
+            const sigTable = () => {
+                const colW = Math.floor(contentW / 2);
+                const cell = lines => `<w:tc><w:tcPr><w:tcW w:w="${colW}" w:type="dxa"/></w:tcPr>${lines.map((l, i) => para(l.t, { align: 'left', bold: l.b, lineTw: singleTw, afterTw: i === lines.length - 1 ? 0 : 40 })).join('')}</w:tc>`;
+                return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="${colW}"/><w:gridCol w:w="${colW}"/></w:tblGrid><w:tr>${cell([{ t: 'Pembimbing Utama,' }, { t: '' }, { t: '' }, { t: '' }, { t: '[Nama Pembimbing I, Gelar]', b: true }, { t: 'NIP/NIDN. [Nomor Induk]' }])}${cell([{ t: 'Pembimbing Pendamping,' }, { t: '' }, { t: '' }, { t: '' }, { t: '[Nama Pembimbing II, Gelar]', b: true }, { t: 'NIP/NIDN. [Nomor Induk]' }])}</w:tr></w:tbl>`;
+            };
+
+            const buildSectPr = cfg => {
+                let s = '<w:sectPr>';
+                if (cfg.kind === 'cover-only') s += '<w:headerReference w:type="default" r:id="rId3"/><w:footerReference w:type="default" r:id="rId5"/>';
+                else if (cfg.kind === 'front-matter') s += '<w:headerReference w:type="first" r:id="rId3"/><w:headerReference w:type="default" r:id="rId3"/><w:footerReference w:type="first" r:id="rId5"/><w:footerReference w:type="default" r:id="rId6"/>';
+                else if (cfg.kind === 'roman-single') s += '<w:headerReference w:type="default" r:id="rId3"/><w:footerReference w:type="default" r:id="rId6"/>';
+                else if (cfg.kind === 'chapter') s += '<w:headerReference w:type="first" r:id="rId3"/><w:headerReference w:type="default" r:id="rId4"/><w:footerReference w:type="first" r:id="rId6"/><w:footerReference w:type="default" r:id="rId5"/>';
+                if (cfg.nextPage) s += '<w:type w:val="nextPage"/>';
+                s += `<w:pgSz w:w="${paperW}" w:h="${paperH}"/><w:pgMar w:top="${mT}" w:left="${mL}" w:bottom="${mB}" w:right="${mR}" w:header="720" w:footer="720" w:gutter="0"/>`;
+                if (cfg.fmt) s += `<w:pgNumType w:fmt="${cfg.fmt}"${cfg.start != null ? ` w:start="${cfg.start}"` : ''}/>`;
+                if (cfg.titlePg) s += '<w:titlePg/>';
+                return s + '</w:sectPr>';
+            };
+
+            const cover = () => [
+                para('[JUDUL SKRIPSI / LAPORAN TUGAS AKHIR DITULIS DENGAN HURUF KAPITAL MAKSIMAL TIGA BARIS]', { align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }),
+                emptyLine(2), para('SKRIPSI', { align: 'center', bold: true }),
+                para('Diajukan sebagai salah satu syarat untuk memperoleh gelar Sarjana pada Program Studi [Nama Program Studi]', { align: 'center', lineTw: singleTw }),
+                emptyLine(3), para('[LOGO PERGURUAN TINGGI]', { align: 'center', bold: true }), emptyLine(3),
+                para('Disusun Oleh:', { align: 'center', lineTw: singleTw }),
+                para('[NAMA LENGKAP MAHASISWA]', { align: 'center', bold: true }),
+                para('NIM. [Nomor Induk Mahasiswa]', { align: 'center', bold: true }), emptyLine(4),
+                para('PROGRAM STUDI [NAMA PROGRAM STUDI]', { align: 'center', bold: true, lineTw: singleTw }),
+                para('FAKULTAS [NAMA FAKULTAS]', { align: 'center', bold: true, lineTw: singleTw }),
+                para('[NAMA UNIVERSITAS / INSTITUT]', { align: 'center', bold: true, lineTw: singleTw }),
+                para('[KOTA]', { align: 'center', bold: true, lineTw: singleTw }), para('[2026]', { align: 'center', bold: true, lineTw: singleTw })
+            ].join('');
+
+            const pengesahan = brk => [
+                para('HALAMAN PENGESAHAN', { pageBreakBefore: brk, align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
+                para('Skripsi dengan judul:', { align: 'center', lineTw: singleTw }), para('"[JUDUL SKRIPSI / LAPORAN TUGAS AKHIR]"', { align: 'center', bold: true }), emptyLine(1),
+                para('Disusun oleh: [Nama Mahasiswa] (NIM. [Nomor Induk Mahasiswa])', { align: 'center', lineTw: singleTw }),
+                para('Telah dipertahankan di hadapan Dewan Penguji dan dinyatakan lulus pada tanggal [Tanggal Sidang].', { align: 'center', lineTw: singleTw }), emptyLine(2),
+                sigTable(), emptyLine(2),
+                para('Mengetahui,', { align: 'center', lineTw: singleTw }), para('Ketua Program Studi [Nama Program Studi]', { align: 'center', lineTw: singleTw }), emptyLine(3),
+                para('[Nama Ketua Program Studi, Gelar]', { align: 'center', bold: true, lineTw: singleTw }), para('NIP/NIDN. [Nomor Induk]', { align: 'center', lineTw: singleTw })
+            ].join('');
+
+            const kataPengantar = brk => [
+                para('KATA PENGANTAR', { pageBreakBefore: brk, align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
+                para('Puji dan syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa atas segala rahmat serta karunia-Nya sehingga laporan skripsi berjudul "[Judul Skripsi]" dapat diselesaikan dengan baik sebagai bagian dari syarat kelulusan akademik.', { align: bodyAlign, firstLineTw }),
+                para('Penyusunan dokumen ilmiah ini melibatkan bantuan, bimbingan, dan arahan dari berbagai pihak. Pada kesempatan ini penulis menyampaikan terima kasih kepada Bapak/Ibu Pembimbing, pimpinan fakultas, dosen penguji, serta rekan sejawat yang telah memberikan masukan konstruktif selama proses penelitian.', { align: bodyAlign, firstLineTw }),
+                para('Penulis menyadari bahwa laporan ini masih memiliki keterbatasan, sehingga kritik dan saran yang membangun sangat diharapkan demi penyempurnaan di masa mendatang. Semoga karya tulis ini memberikan manfaat bagi pengembangan ilmu pengetahuan dan pembaca.', { align: bodyAlign, firstLineTw }),
+                emptyLine(2), para('[Kota], [Bulan Tahun]', { align: 'right', lineTw: singleTw }), emptyLine(2), para('Penulis', { align: 'right', bold: true, lineTw: singleTw })
+            ].join('');
+
+            const tocRow = (l, pg, b) => para(l, { align: 'left', bold: b, dotTabPos: contentW, tabText: pg, lineTw: singleTw, afterTw: 60 });
+            const daftarIsi = brk => [
+                para('DAFTAR ISI', { pageBreakBefore: brk, align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
+                tocRow('HALAMAN JUDUL', 'i', true), tocRow('HALAMAN PENGESAHAN', 'ii', true), tocRow('KATA PENGANTAR', 'iii', true),
+                tocRow('DAFTAR ISI', 'iv', true), tocRow('DAFTAR GAMBAR', 'v', true), tocRow('DAFTAR TABEL', 'vi', true),
+                tocRow('BAB I PENDAHULUAN', '1', true), tocRow('   A. Latar Belakang', '1', false), tocRow('   B. Rumusan Masalah', '2', false),
+                tocRow('BAB II TINJAUAN PUSTAKA', '3', true), tocRow('   A. Landasan Teori', '3', false), tocRow('   B. Kajian Penelitian Terdahulu', '4', false),
+                tocRow('BAB III METODOLOGI PENELITIAN', '5', true), tocRow('BAB IV HASIL DAN PEMBAHASAN', '7', true),
+                tocRow('BAB V PENUTUP', '9', true), tocRow('DAFTAR PUSTAKA', '11', true)
+            ].join('');
+            const daftarGambar = brk => [
+                para('DAFTAR GAMBAR', { pageBreakBefore: brk, align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
+                tocRow('Gambar 1.1 Kerangka Pemikiran Penelitian', '2'), tocRow('Gambar 2.1 Arsitektur Sistem yang Diusulkan', '4'),
+                tocRow('Gambar 3.1 Alur Tahapan Metodologi Penelitian', '5'), tocRow('Gambar 4.1 Grafik Hasil Pengujian Sistem', '8')
+            ].join('');
+            const daftarTabel = brk => [
+                para('DAFTAR TABEL', { pageBreakBefore: brk, align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
+                tocRow('Tabel 2.1 Perbandingan Penelitian Terdahulu', '4'), tocRow('Tabel 3.1 Kebutuhan Perangkat Keras dan Lunak', '6'), tocRow('Tabel 4.1 Rekapitulasi Hasil Pengujian Fungsional', '8')
+            ].join('');
+
+            const babBody = (title, numId, n, sA, sB) => {
+                const p1 = 'Paragraf ini merupakan contoh format paragraf isi yang mengikuti standar penulisan ilmiah: rata kanan-kiri (justify) dengan indentasi baris pertama sesuai ketentuan dan jarak spasi baris yang konsisten. Ganti teks placeholder ini dengan uraian penelitian sesuai topik bahasan pada bab ini.';
+                const p2 = 'Halaman kedua pada bab ini menunjukkan perpindahan posisi nomor halaman secara otomatis ke pojok kanan atas, sedangkan halaman awal bab tetap meletakkan nomor halaman pada posisi tengah bawah sesuai kaidah tata letak skripsi.';
+                return [
+                    para(title, { align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
+                    subHead(sA[0], 0, numId, `${n}.1`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sA[1], 1, numId, `${n}.1.1`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sA[2], 2, numId, `${n}.1.1.1`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sA[3], 3, numId, `${n}.1.1.1.1`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sA[4], 4, numId, `${n}.1.1.1.2`), para(p1, { align: bodyAlign, firstLineTw }),
+                    para(sB, { pageBreakBefore: true, align: 'left', bold: true, outlineLvl: 1 }),
+                    para(p2, { align: bodyAlign, firstLineTw }),
+                    para('Uraian lanjutan dapat ditambahkan pada bagian ini dengan tetap menjaga konsistensi jenis huruf, ukuran teks, serta batas margin dokumen yang telah ditentukan.', { align: bodyAlign, firstLineTw })
+                ].join('');
+            };
+
+            const daftarPustaka = () => {
+                const hang = cmToTwips(1.27), ref = t => para(t, { align: bodyAlign, leftTw: hang, hangingTw: hang, lineTw: singleTw, afterTw: 120 });
+                return [
+                    para('DAFTAR PUSTAKA', { align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
+                    ref('Arifin, Z., & Pratama, R. (2024). Otomatisasi Validasi Tata Letak Dokumen Akademik Berbasis Office Open XML. Jurnal Teknologi Informasi, 12(2), 114–125.'),
+                    ref('Departemen Pendidikan Nasional. (2023). Pedoman Umum Penulisan Karya Ilmiah dan Tugas Akhir Mahasiswa. Jakarta: Direktorat Pembelajaran.'),
+                    ref('Ecma International. (2022). Standard ECMA-376: Office Open XML File Formats (5th ed.). Geneva: Ecma.'),
+                    para('Daftar Pustaka Lanjutan (Contoh Halaman Berikutnya — Nomor di Kanan Atas)', { pageBreakBefore: true, align: 'left', bold: true, outlineLvl: 1 }), emptyLine(1),
+                    ref('Wijaya, H., & Kusuma, D. (2025). Evaluasi Kepatuhan Format Penulisan Skripsi Menggunakan Parser Struktur XML Lokal. Prosiding Seminar Nasional Informatika, 45–52.')
+                ].join('');
+            };
+
+            const chaps = [
+                { id: '07_BAB_I_Pendahuluan', numId: 1, n: 1, title: 'BAB I PENDAHULUAN', sA: ['Latar Belakang', 'Identifikasi Masalah', 'Faktor Teknis Penulisan', 'Standar Margin dan Kertas', 'Konsistensi Tipografi'], sB: 'B. Rumusan Masalah & Tujuan Penelitian (Lanjutan Bab I — Halaman 2)' },
+                { id: '08_BAB_II_Tinjauan_Pustaka', numId: 2, n: 2, title: 'BAB II TINJAUAN PUSTAKA', sA: ['Landasan Teori', 'Konsep Dasar Sistem Informasi', 'Struktur Dokumen Digital', 'Komponen Metadata XML', 'Properti Paragraf dan Gaya'], sB: 'B. Kajian Penelitian Terdahulu (Lanjutan Bab II — Halaman 2)' },
+                { id: '09_BAB_III_Metodologi', numId: 3, n: 3, title: 'BAB III METODOLOGI PENELITIAN', sA: ['Desain Penelitian', 'Tahapan Pengumpulan Data', 'Instrumen Pengukuran Format', 'Parameter Tata Letak', 'Parameter Tata Bahasa'], sB: 'B. Metode Pengujian dan Validasi (Lanjutan Bab III — Halaman 2)' },
+                { id: '10_BAB_IV_Hasil_Pembahasan', numId: 4, n: 4, title: 'BAB IV HASIL DAN PEMBAHASAN', sA: ['Hasil Implementasi', 'Pengujian Struktur Halaman', 'Validasi Penomoran Bertingkat', 'Evaluasi Bagian Awal', 'Evaluasi Bagian Isi'], sB: 'B. Pembahasan Hasil Uji (Lanjutan Bab IV — Halaman 2)' },
+                { id: '11_BAB_V_Penutup', numId: 5, n: 5, title: 'BAB V PENUTUP', sA: ['Kesimpulan', 'Ringkasan Temuan Utama', 'Kepatuhan Format Dokumen', 'Efisiensi Verifikasi', 'Akurasi Pembacaan XML'], sB: 'B. Saran Pengembangan (Lanjutan Bab V — Halaman 2)' }
+            ];
+
+            let body = '', finalSectPr = '';
+            if (mode === 'complete') {
+                body += cover() + pengesahan(true) + kataPengantar(true) + daftarIsi(true) + daftarGambar(true) + daftarTabel(true);
+                body += `<w:p><w:pPr>${buildSectPr({ kind: 'front-matter', fmt: 'lowerRoman', start: 1, titlePg: true })}</w:pPr></w:p>`;
+                body += babBody(chaps[0].title, chaps[0].numId, chaps[0].n, chaps[0].sA, chaps[0].sB);
+                body += `<w:p><w:pPr>${buildSectPr({ kind: 'chapter', nextPage: true, fmt: 'decimal', start: 1, titlePg: true })}</w:pPr></w:p>`;
+                for (let i = 1; i < chaps.length; i++) {
+                    body += babBody(chaps[i].title, chaps[i].numId, chaps[i].n, chaps[i].sA, chaps[i].sB);
+                    body += `<w:p><w:pPr>${buildSectPr({ kind: 'chapter', nextPage: true, fmt: 'decimal', titlePg: true })}</w:pPr></w:p>`;
+                }
+                body += daftarPustaka();
+                finalSectPr = buildSectPr({ kind: 'chapter', nextPage: true, fmt: 'decimal', titlePg: true });
+            } else {
+                const romanMap = { '02_Halaman_Pengesahan': [pengesahan, 2], '03_Kata_Pengantar': [kataPengantar, 3], '04_Daftar_Isi': [daftarIsi, 4], '05_Daftar_Gambar': [daftarGambar, 5], '06_Daftar_Tabel': [daftarTabel, 6] };
+                if (partId === '01_Halaman_Judul') { body = cover(); finalSectPr = buildSectPr({ kind: 'cover-only' }); }
+                else if (romanMap[partId]) { body = romanMap[partId][0](false); finalSectPr = buildSectPr({ kind: 'roman-single', fmt: 'lowerRoman', start: romanMap[partId][1] }); }
+                else if (partId === '12_Daftar_Pustaka') { body = daftarPustaka(); finalSectPr = buildSectPr({ kind: 'chapter', fmt: 'decimal', start: 1, titlePg: true }); }
+                else { const c = chaps.find(x => x.id === partId) || chaps[0]; body = babBody(c.title, c.numId, c.n, c.sA, c.sB); finalSectPr = buildSectPr({ kind: 'chapter', fmt: 'decimal', start: 1, titlePg: true }); }
+            }
+
+            const pageRuns = `<w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${rPrXml(sizeHp)}<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${rPrXml(sizeHp)}<w:t>1</w:t></w:r><w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="end"/></w:r>`;
+            const lvl = (ilvl, fmt, txt, leftTw) => `<w:lvl w:ilvl="${ilvl}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${txt}"/><w:lvlJc w:val="left"/><w:suff w:val="space"/><w:pPr><w:ind w:left="${leftTw}" w:hanging="0"/></w:pPr></w:lvl>`;
+
+            return {
+                document: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:document xmlns:w="${W}" xmlns:r="${R}"><w:body>${body}${finalSectPr}</w:body></w:document>`,
+                header1: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:hdr xmlns:w="${W}"><w:p/></w:hdr>`,
+                header2: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:hdr xmlns:w="${W}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${pageRuns}</w:p></w:hdr>`,
+                footer1: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:ftr xmlns:w="${W}"><w:p/></w:ftr>`,
+                footer2: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:ftr xmlns:w="${W}"><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${pageRuns}</w:p></w:ftr>`,
+                numbering: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>${lvl(0,'upperLetter','%1.',0)}${lvl(1,'decimal','%2.',tabTw)}${lvl(2,'lowerLetter','%3.',2*tabTw)}${lvl(3,'decimal','%4)',3*tabTw)}${lvl(4,'lowerLetter','%5)',4*tabTw)}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="3"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="4"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="5"><w:abstractNumId w:val="0"/></w:num></w:numbering>`,
+                styles: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${escXmlAttr(fontFam)}" w:hAnsi="${escXmlAttr(fontFam)}" w:cs="${escXmlAttr(fontFam)}"/><w:sz w:val="${sizeHp}"/><w:szCs w:val="${sizeHp}"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="${lineTw}" w:lineRule="auto"/><w:jc w:val="${bodyAlign}"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:line="${lineTw}" w:lineRule="auto"/><w:jc w:val="${bodyAlign}"/></w:pPr><w:rPr><w:rFonts w:ascii="${escXmlAttr(fontFam)}" w:hAnsi="${escXmlAttr(fontFam)}" w:cs="${escXmlAttr(fontFam)}"/><w:sz w:val="${sizeHp}"/><w:szCs w:val="${sizeHp}"/></w:rPr></w:style></w:styles>`,
+                contentTypes: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>',
+                rootRels: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+                docRels: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/><Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId6" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/></Relationships>'
+            };
+        }
+
+        // ==================== UTILITAS & INISIALISASI ====================
+        function triggerDownload(blob, fileName) {
+            const url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+        function copyTextSummary() {
+            if (!lastExtractedData) { showToast('Belum ada hasil audit.', 'error'); return; }
+            const r = evaluateAgainstRules(lastExtractedData, activeRules);
+            const lines = ['LAPORAN VALIDASI FORMAT DOKUMEN', `File: ${r.data.fileName}`, `Skor: ${r.scorePercent}% (${r.passedChecksCount}/${r.totalChecksCount} lolos)`, `Kata: ${r.data.totalWords.toLocaleString('id-ID')}`, `Margin: ${r.data.marginTopCm}-${r.data.marginLeftCm}-${r.data.marginBottomCm}-${r.data.marginRightCm} cm`, ''];
+            r.checks.forEach((c, i) => lines.push(`${i + 1}. [${c.passed ? 'LOLOS' : 'REVISI'}] ${c.parameter}: ${c.detected} (Standar: ${c.standard})`));
+            const txt = lines.join('\n');
+            (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(txt) : Promise.reject())
+                .then(() => showToast('Ringkasan disalin ke clipboard.', 'success'))
+                .catch(() => {
+                    try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;top:-9999px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast('Ringkasan disalin ke clipboard.', 'success'); }
+                    catch (e) { showToast('Gagal menyalin otomatis.', 'error'); }
+                });
+        }
+        function escapeHtml(s) { return s == null ? '' : String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+        function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container'), t = document.createElement('div');
+            const colors = { success: 'bg-slate-900 text-white border-emerald-500', error: 'bg-rose-950 text-white border-rose-500', info: 'bg-slate-900 text-white border-brand-500' };
+            t.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            t.innerHTML = `<span>${escapeHtml(msg)}</span>`; c.appendChild(t);
+            requestAnimationFrame(() => t.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => { t.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => t.remove(), 300); }, 4000);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('app-version-badge').textContent = APP_VERSION;
+            populateRulesForm(activeRules);
+            applyPresetFromUrlParam();
+            if (typeof JSZip === 'undefined') document.getElementById('jszip-warning').classList.remove('hidden');
+
+            const tplModal = document.getElementById('template-modal');
+            tplModal.addEventListener('click', e => { if (e.target === tplModal) closeTemplateModal(); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape' && !tplModal.classList.contains('hidden')) closeTemplateModal(); });
+
+            const dz = document.getElementById('drop-zone'), fi = document.getElementById('file-input');
+            dz.addEventListener('click', () => fi.click());
+            dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
+            fi.addEventListener('change', e => { if (e.target.files && e.target.files.length) { processDocxFile(e.target.files[0]); fi.value = ''; } });
+
+            let dragCount = 0;
+            const hl = ['border-brand-600', 'bg-brand-50/70'];
+            dz.addEventListener('dragenter', e => { e.preventDefault(); e.stopPropagation(); dragCount++; dz.classList.add(...hl); });
+            dz.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); });
+            dz.addEventListener('dragleave', e => { e.preventDefault(); e.stopPropagation(); if (--dragCount <= 0) { dragCount = 0; dz.classList.remove(...hl); } });
+            dz.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); dragCount = 0; dz.classList.remove(...hl); if (e.dataTransfer && e.dataTransfer.files.length) processDocxFile(e.dataTransfer.files[0]); });
+            ['dragover', 'drop'].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
+        });
+    </script>
+</body>
+</html>
