@@ -84,11 +84,11 @@
                 </div>
 
                 <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 space-y-1">
-                    <p class="font-bold">Struktur Penomoran Halaman Otomatis di Template:</p>
+                    <p class="font-bold">Struktur Penomoran Halaman &amp; Sub-Bab Otomatis:</p>
                     <ul class="list-disc pl-5 space-y-0.5 text-emerald-800">
                         <li><strong>Halaman Judul (Cover):</strong> Tanpa nomor halaman (terhitung sebagai <em>i</em>).</li>
                         <li><strong>Pengesahan, Kata Pengantar, Daftar Isi, Daftar Gambar, Daftar Tabel:</strong> Halaman terpisah, penomoran <strong>Romawi kecil (ii–vi) di tengah bawah</strong>.</li>
-                        <li><strong>BAB I–V &amp; Daftar Pustaka:</strong> Section terpisah; <strong>awal bab di tengah bawah</strong>, <strong>halaman berikutnya di kanan atas</strong> (berlanjut).</li>
+                        <li><strong>BAB I–V &amp; Daftar Pustaka:</strong> Section terpisah; <strong>awal bab di tengah bawah</strong>, <strong>halaman berikutnya di kanan atas</strong>; sub-bab setiap bab selalu mulai dari <strong>A.</strong> dengan jarak TAB <strong>1,27 cm</strong>.</li>
                     </ul>
                 </div>
 
@@ -425,7 +425,7 @@
 
                             <div class="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Total Kata</p><p id="stat-words" class="text-lg font-bold text-slate-900 font-mono mt-1">0</p><p id="stat-pages-est" class="text-[11px] text-slate-400 mt-0.5">~0 halaman</p></div>
-                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Paragraf Isi</p><p id="stat-paragraphs" class="text-lg font-bold text-slate-900 font-mono mt-1">0</p><p class="text-[11px] text-slate-400 mt-0.5">paragraf naratif</p></div>
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Paragraf Isi</p><p id="stat-paragraphs" class="text-lg font-bold text-slate-900 font-mono mt-1">0</p><p id="stat-paragraphs-sub" class="text-[11px] text-slate-400 mt-0.5">paragraf naratif</p></div>
                                 <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Ukuran Kertas</p><p id="stat-paper" class="text-sm font-bold text-slate-900 font-mono mt-1.5">-</p><p id="stat-paper-dim" class="text-[11px] text-slate-400 mt-0.5">- × - cm</p></div>
                                 <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Margin (A-Ki-B-Ka)</p><p id="stat-margins" class="text-sm font-bold text-slate-900 font-mono mt-1.5">-</p><p class="text-[11px] text-slate-400 mt-0.5">satuan cm</p></div>
                             </div>
@@ -532,13 +532,13 @@
     <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print mt-auto">
         <p class="flex flex-wrap items-center justify-center gap-2">
             <span><strong>DocuCheck Skripsi &amp; Laporan</strong></span>
-            <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold border border-slate-200">v2.2.0</span>
+            <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold border border-slate-200">v2.2.1</span>
             <span>— Pemeriksaan &amp; Pembuatan Template XML (.docx) 100% Client-Side Tanpa Unggah ke Server.</span>
         </p>
     </footer>
 
     <script>
-        const APP_VERSION = 'v2.2.0';
+        const APP_VERSION = 'v2.2.1';
         const STORAGE_KEY = 'docucheck_rules_v2';
 
         const DEFAULT_RULES = {
@@ -596,7 +596,7 @@
         let activeRules = loadRules();
         let lastExtractedData = null;
         let lastIsDemo = false;
-        let lastUploadedFile = null; // Hemat RAM: simpan handle File, bukan salinan ArrayBuffer
+        let lastUploadedFile = null;
         let lastFileName = '';
         let lastReport = null;
         let lastExistingComments = [];
@@ -614,8 +614,7 @@
         function setQuickFirstLine(v) { document.getElementById('rule-indent-first').value = v; }
 
         function selectLineSpacingOption(val) {
-            const select = document.getElementById('rule-line-spacing');
-            const target = Number(val);
+            const select = document.getElementById('rule-line-spacing'), target = Number(val);
             for (const opt of select.options) {
                 if (parseFloat(opt.value) === target) { select.value = opt.value; return; }
             }
@@ -684,9 +683,8 @@
             syncRulesFromForm();
             if (showNotification) showToast('Pengaturan aturan & indentansi berhasil disimpan.', 'success');
             if (lastExtractedData) {
-                const report = evaluateAgainstRules(lastExtractedData, activeRules);
-                lastReport = report;
-                renderAuditDashboard(report, lastIsDemo);
+                lastReport = evaluateAgainstRules(lastExtractedData, activeRules);
+                renderAuditDashboard(lastReport, lastIsDemo);
             }
         }
 
@@ -696,17 +694,15 @@
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
             showToast('Aturan dikembalikan ke standar skripsi 4-4-3-3 cm.', 'info');
             if (lastExtractedData) {
-                const report = evaluateAgainstRules(lastExtractedData, activeRules);
-                lastReport = report;
-                renderAuditDashboard(report, lastIsDemo);
+                lastReport = evaluateAgainstRules(lastExtractedData, activeRules);
+                renderAuditDashboard(lastReport, lastIsDemo);
             }
         }
 
         function exportRulesJson() {
             syncRulesFromForm();
             const payload = { app: 'DocuCheck', version: APP_VERSION, exportedAt: new Date().toISOString(), rules: activeRules };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            triggerDownload(blob, `docucheck-aturan-${activeRules.paperSize.toLowerCase()}.json`);
+            triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `docucheck-aturan-${activeRules.paperSize.toLowerCase()}.json`);
             showToast('File aturan (.json) diekspor dan siap dibagikan ke mahasiswa.', 'success');
         }
 
@@ -726,16 +722,13 @@
                 populateRulesForm(activeRules);
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
                 if (lastExtractedData) {
-                    const report = evaluateAgainstRules(lastExtractedData, activeRules);
-                    lastReport = report;
-                    renderAuditDashboard(report, lastIsDemo);
+                    lastReport = evaluateAgainstRules(lastExtractedData, activeRules);
+                    renderAuditDashboard(lastReport, lastIsDemo);
                 }
                 showToast(`Aturan berhasil diimpor dari "${file.name}".`, 'success');
             } catch (err) {
                 showToast(`Gagal mengimpor aturan: ${err.message || 'File JSON rusak.'}`, 'error');
-            } finally {
-                event.target.value = '';
-            }
+            } finally { event.target.value = ''; }
         }
 
         function applyPresetFromUrlParam() {
@@ -743,8 +736,7 @@
                 const p = new URLSearchParams(window.location.search).get('preset');
                 if (!p) return;
                 const map = { nasional: 'nasional-tnr', teknik: 'teknik-calibri', folio: 'folio-f4', f4: 'folio-f4', kuarto: 'kuarto-double' };
-                const fmtId = map[p.toLowerCase()] || p;
-                const found = TEMPLATE_FORMATS.find(f => f.id === fmtId && f.rules);
+                const found = TEMPLATE_FORMATS.find(f => f.id === (map[p.toLowerCase()] || p) && f.rules);
                 if (found) {
                     activeRules = { ...activeRules, ...found.rules };
                     populateRulesForm(activeRules);
@@ -881,7 +873,14 @@
             }
             for (const num of getWElements(numberingXml, 'num')) {
                 const numId = getWAttr(num, 'numId'), absEl = getWElements(num, 'abstractNumId')[0], absId = absEl ? getWAttr(absEl, 'val') : null;
-                if (numId !== null && absId !== null && absMap[String(absId)]) map['num_' + numId] = absMap[String(absId)];
+                if (numId !== null && absId !== null && absMap[String(absId)]) {
+                    const clonedLevels = absMap[String(absId)].map(l => l ? { ...l } : l);
+                    for (const ov of getWElements(num, 'lvlOverride')) {
+                        const ovIlvl = parseInt(getWAttr(ov, 'ilvl') || '0', 10), stOv = getWElements(ov, 'startOverride')[0];
+                        if (stOv && clonedLevels[ovIlvl]) clonedLevels[ovIlvl].start = parseInt(getWAttr(stOv, 'val'), 10) || clonedLevels[ovIlvl].start;
+                    }
+                    map['num_' + numId] = clonedLevels;
+                }
             }
             return map;
         }
@@ -1163,12 +1162,14 @@
             const tabCm = (rules && rules.numberingTabCm) || 1.27, tol = Math.max(0.35, tabCm * 0.5);
             for (const item of outline) {
                 if (item.level < 0 || item.leftCm === undefined || item.leftCm === null) continue;
+                // Hitung posisi awal label (untuk hanging indent Word: labelStart = left - hanging)
+                const labelStartCm = Math.max(0, item.leftCm - (item.hangingCm || 0));
                 if (item.level === 0) {
-                    if (!item.isCentered && Math.abs(item.leftCm) > tol) findings.push({ type: 'NUM_INDENT', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Indentasi "${item.label}" seharusnya 0 cm atau rata tengah; terdeteksi ${item.leftCm.toFixed(2)} cm.` });
+                    if (!item.isCentered && Math.abs(labelStartCm) > tol) findings.push({ type: 'NUM_INDENT', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Indentasi "${item.label}" seharusnya 0 cm atau rata tengah; terdeteksi ${labelStartCm.toFixed(2)} cm.` });
                     continue;
                 }
                 const expected = (item.level - 1) * tabCm;
-                if (Math.abs(item.leftCm - expected) > tol) findings.push({ type: 'NUM_INDENT', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Indentasi "${item.label}" seharusnya ±${expected.toFixed(2)} cm (${item.level - 1} tab); terdeteksi ${item.leftCm.toFixed(2)} cm.` });
+                if (Math.abs(labelStartCm - expected) > tol) findings.push({ type: 'NUM_INDENT', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Indentasi "${item.label}" seharusnya ±${expected.toFixed(2)} cm (${item.level - 1} tab); terdeteksi ${labelStartCm.toFixed(2)} cm.` });
             }
             return findings;
         }
@@ -1502,7 +1503,6 @@
             loadingEl.classList.remove('hidden');
 
             try {
-                // Baca buffer secara lokal hanya selama proses parsing agar tidak tertahan di RAM
                 const arrayBuffer = await file.arrayBuffer();
                 lastUploadedFile = file;
                 lastFileName = file.name;
@@ -1529,9 +1529,7 @@
             } catch (err) {
                 console.error(err);
                 showToast(`Gagal membaca file: ${err.message || 'Dokumen rusak/terenkripsi.'}`, 'error');
-            } finally {
-                loadingEl.classList.add('hidden');
-            }
+            } finally { loadingEl.classList.add('hidden'); }
         }
 
         function reAnalyzeCurrentFile() { applyRulesAndReEvaluate(false); if (lastExtractedData) showToast('Aturan diterapkan ulang.', 'info'); }
@@ -1629,8 +1627,7 @@
             const btn = document.getElementById('btn-annotate'), lbl = btn.querySelector('.btn-label');
             btn.disabled = true; lbl.textContent = 'Menyiapkan…';
             try {
-                const buf = await lastUploadedFile.arrayBuffer();
-                const zip = await JSZip.loadAsync(buf);
+                const zip = await JSZip.loadAsync(await lastUploadedFile.arrayBuffer());
                 const parser = new DOMParser();
                 const docXml = parser.parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
                 const cFile = zip.file('word/comments.xml');
@@ -1706,8 +1703,7 @@
             const btn = document.getElementById('btn-autofix'), lbl = btn.querySelector('.btn-label');
             btn.disabled = true; lbl.textContent = 'Memperbaiki…';
             try {
-                const buf = await lastUploadedFile.arrayBuffer();
-                const zip = await JSZip.loadAsync(buf);
+                const zip = await JSZip.loadAsync(await lastUploadedFile.arrayBuffer());
                 const parser = new DOMParser();
                 const docXml = parser.parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
                 const stylesFile = zip.file('word/styles.xml');
@@ -1886,9 +1882,9 @@
                 return `<w:p>${ppr}<w:r>${rPrXml(sz, o.bold, o.italic)}<w:t xml:space="preserve">${escXmlText(txt)}</w:t></w:r></w:p>`;
             };
             const emptyLine = (n = 1) => `<w:p><w:pPr><w:spacing w:line="${singleTw}" w:lineRule="auto" w:after="0"/></w:pPr></w:p>`.repeat(n);
-            const subHead = (title, ilvl, numId, numDot) => scheme === 'numeric-dot'
-                ? para(`${numDot} ${title}`, { align: 'left', bold: true, outlineLvl: Math.min(8, ilvl + 1) })
-                : `<w:p><w:pPr><w:numPr><w:ilvl w:val="${ilvl}"/><w:numId w:val="${numId}"/></w:numPr><w:outlineLvl w:val="${Math.min(8, ilvl + 1)}"/><w:spacing w:line="${lineTw}" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr><w:r>${rPrXml(sizeHp, true, false)}<w:t xml:space="preserve">${escXmlText(title)}</w:t></w:r></w:p>`;
+            const subHead = (title, ilvl, numId, numDot, pageBreakBefore = false) => scheme === 'numeric-dot'
+                ? para(`${numDot} ${title}`, { pageBreakBefore, align: 'left', bold: true, outlineLvl: Math.min(8, ilvl + 1) })
+                : `<w:p><w:pPr>${pageBreakBefore ? '<w:pageBreakBefore/>' : ''}<w:numPr><w:ilvl w:val="${ilvl}"/><w:numId w:val="${numId}"/></w:numPr><w:outlineLvl w:val="${Math.min(8, ilvl + 1)}"/><w:spacing w:line="${lineTw}" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr><w:r>${rPrXml(sizeHp, true, false)}<w:t xml:space="preserve">${escXmlText(title)}</w:t></w:r></w:p>`;
 
             const sigTable = () => {
                 const colW = Math.floor(contentW / 2);
@@ -1971,7 +1967,8 @@
                     subHead(sA[2], 2, numId, `${n}.1.1.1`), para(p1, { align: bodyAlign, firstLineTw }),
                     subHead(sA[3], 3, numId, `${n}.1.1.1.1`), para(p1, { align: bodyAlign, firstLineTw }),
                     subHead(sA[4], 4, numId, `${n}.1.1.1.2`), para(p1, { align: bodyAlign, firstLineTw }),
-                    para(sB, { pageBreakBefore: true, align: 'left', bold: true, outlineLvl: 1 }),
+                    // Sub-bab B pada halaman 2 memakai w:numPr agar otomatis menjadi "B." dengan jarak TAB 1,27 cm
+                    subHead(sB, 0, numId, `${n}.2`, true),
                     para(p2, { align: bodyAlign, firstLineTw }),
                     para('Uraian lanjutan dapat ditambahkan pada bagian ini dengan tetap menjaga konsistensi jenis huruf, ukuran teks, serta batas margin dokumen yang telah ditentukan.', { align: bodyAlign, firstLineTw })
                 ].join('');
@@ -1990,11 +1987,11 @@
             };
 
             const chaps = [
-                { id: '07_BAB_I_Pendahuluan', numId: 1, n: 1, title: 'BAB I PENDAHULUAN', sA: ['Latar Belakang', 'Identifikasi Masalah', 'Faktor Teknis Penulisan', 'Standar Margin dan Kertas', 'Konsistensi Tipografi'], sB: 'B. Rumusan Masalah & Tujuan Penelitian (Lanjutan Bab I — Halaman 2)' },
-                { id: '08_BAB_II_Tinjauan_Pustaka', numId: 2, n: 2, title: 'BAB II TINJAUAN PUSTAKA', sA: ['Landasan Teori', 'Konsep Dasar Sistem Informasi', 'Struktur Dokumen Digital', 'Komponen Metadata XML', 'Properti Paragraf dan Gaya'], sB: 'B. Kajian Penelitian Terdahulu (Lanjutan Bab II — Halaman 2)' },
-                { id: '09_BAB_III_Metodologi', numId: 3, n: 3, title: 'BAB III METODOLOGI PENELITIAN', sA: ['Desain Penelitian', 'Tahapan Pengumpulan Data', 'Instrumen Pengukuran Format', 'Parameter Tata Letak', 'Parameter Tata Bahasa'], sB: 'B. Metode Pengujian dan Validasi (Lanjutan Bab III — Halaman 2)' },
-                { id: '10_BAB_IV_Hasil_Pembahasan', numId: 4, n: 4, title: 'BAB IV HASIL DAN PEMBAHASAN', sA: ['Hasil Implementasi', 'Pengujian Struktur Halaman', 'Validasi Penomoran Bertingkat', 'Evaluasi Bagian Awal', 'Evaluasi Bagian Isi'], sB: 'B. Pembahasan Hasil Uji (Lanjutan Bab IV — Halaman 2)' },
-                { id: '11_BAB_V_Penutup', numId: 5, n: 5, title: 'BAB V PENUTUP', sA: ['Kesimpulan', 'Ringkasan Temuan Utama', 'Kepatuhan Format Dokumen', 'Efisiensi Verifikasi', 'Akurasi Pembacaan XML'], sB: 'B. Saran Pengembangan (Lanjutan Bab V — Halaman 2)' }
+                { id: '07_BAB_I_Pendahuluan', numId: 1, n: 1, title: 'BAB I PENDAHULUAN', sA: ['Latar Belakang', 'Identifikasi Masalah', 'Faktor Teknis Penulisan', 'Standar Margin dan Kertas', 'Konsistensi Tipografi'], sB: 'Rumusan Masalah & Tujuan Penelitian (Halaman 2)' },
+                { id: '08_BAB_II_Tinjauan_Pustaka', numId: 2, n: 2, title: 'BAB II TINJAUAN PUSTAKA', sA: ['Landasan Teori', 'Konsep Dasar Sistem Informasi', 'Struktur Dokumen Digital', 'Komponen Metadata XML', 'Properti Paragraf dan Gaya'], sB: 'Kajian Penelitian Terdahulu (Halaman 2)' },
+                { id: '09_BAB_III_Metodologi', numId: 3, n: 3, title: 'BAB III METODOLOGI PENELITIAN', sA: ['Desain Penelitian', 'Tahapan Pengumpulan Data', 'Instrumen Pengukuran Format', 'Parameter Tata Letak', 'Parameter Tata Bahasa'], sB: 'Metode Pengujian dan Validasi (Halaman 2)' },
+                { id: '10_BAB_IV_Hasil_Pembahasan', numId: 4, n: 4, title: 'BAB IV HASIL DAN PEMBAHASAN', sA: ['Hasil Implementasi', 'Pengujian Struktur Halaman', 'Validasi Penomoran Bertingkat', 'Evaluasi Bagian Awal', 'Evaluasi Bagian Isi'], sB: 'Pembahasan Hasil Uji (Halaman 2)' },
+                { id: '11_BAB_V_Penutup', numId: 5, n: 5, title: 'BAB V PENUTUP', sA: ['Kesimpulan', 'Ringkasan Temuan Utama', 'Kepatuhan Format Dokumen', 'Efisiensi Verifikasi', 'Akurasi Pembacaan XML'], sB: 'Saran Pengembangan (Halaman 2)' }
             ];
 
             let body = '', finalSectPr = '';
@@ -2018,7 +2015,22 @@
             }
 
             const pageRuns = `<w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${rPrXml(sizeHp)}<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${rPrXml(sizeHp)}<w:t>1</w:t></w:r><w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="end"/></w:r>`;
-            const lvl = (ilvl, fmt, txt, leftTw) => `<w:lvl w:ilvl="${ilvl}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${txt}"/><w:lvlJc w:val="left"/><w:suff w:val="space"/><w:pPr><w:ind w:left="${leftTw}" w:hanging="0"/></w:pPr></w:lvl>`;
+
+            // Jarak label -> teks tepat 1 TAB (tabTw = 1,27 cm):
+            // suff="tab", tab stop num di (ilvl+1)*tabTw, left=(ilvl+1)*tabTw, hanging=tabTw
+            const lvl = (ilvl, fmt, txt) => {
+                const textPosTw = (ilvl + 1) * tabTw;
+                return `<w:lvl w:ilvl="${ilvl}">` +
+                    '<w:start w:val="1"/>' +
+                    `<w:numFmt w:val="${fmt}"/>` +
+                    `<w:lvlText w:val="${txt}"/>` +
+                    '<w:lvlJc w:val="left"/>' +
+                    '<w:suff w:val="tab"/>' +
+                    `<w:pPr><w:tabs><w:tab w:val="num" w:pos="${textPosTw}"/></w:tabs><w:ind w:left="${textPosTw}" w:hanging="${tabTw}"/></w:pPr>` +
+                    '</w:lvl>';
+            };
+            const absBlock = (absId) => `<w:abstractNum w:abstractNumId="${absId}"><w:multiLevelType w:val="hybridMultilevel"/>${lvl(0,'upperLetter','%1.')}${lvl(1,'decimal','%2.')}${lvl(2,'lowerLetter','%3.')}${lvl(3,'decimal','%4)')}${lvl(4,'lowerLetter','%5)')}</w:abstractNum>`;
+            const numBlock = (numId, absId) => `<w:num w:numId="${numId}"><w:abstractNumId w:val="${absId}"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`;
 
             return {
                 document: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:document xmlns:w="${W}" xmlns:r="${R}"><w:body>${body}${finalSectPr}</w:body></w:document>`,
@@ -2026,7 +2038,7 @@
                 header2: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:hdr xmlns:w="${W}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${pageRuns}</w:p></w:hdr>`,
                 footer1: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:ftr xmlns:w="${W}"><w:p/></w:ftr>`,
                 footer2: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:ftr xmlns:w="${W}"><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${pageRuns}</w:p></w:ftr>`,
-                numbering: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>${lvl(0,'upperLetter','%1.',0)}${lvl(1,'decimal','%2.',tabTw)}${lvl(2,'lowerLetter','%3.',2*tabTw)}${lvl(3,'decimal','%4)',3*tabTw)}${lvl(4,'lowerLetter','%5)',4*tabTw)}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="3"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="4"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="5"><w:abstractNumId w:val="0"/></w:num></w:numbering>`,
+                numbering: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:numbering xmlns:w="${W}">${absBlock(0)}${absBlock(1)}${absBlock(2)}${absBlock(3)}${absBlock(4)}${numBlock(1,0)}${numBlock(2,1)}${numBlock(3,2)}${numBlock(4,3)}${numBlock(5,4)}</w:numbering>`,
                 styles: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${escXmlAttr(fontFam)}" w:hAnsi="${escXmlAttr(fontFam)}" w:cs="${escXmlAttr(fontFam)}"/><w:sz w:val="${sizeHp}"/><w:szCs w:val="${sizeHp}"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="${lineTw}" w:lineRule="auto"/><w:jc w:val="${bodyAlign}"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:line="${lineTw}" w:lineRule="auto"/><w:jc w:val="${bodyAlign}"/></w:pPr><w:rPr><w:rFonts w:ascii="${escXmlAttr(fontFam)}" w:hAnsi="${escXmlAttr(fontFam)}" w:cs="${escXmlAttr(fontFam)}"/><w:sz w:val="${sizeHp}"/><w:szCs w:val="${sizeHp}"/></w:rPr></w:style></w:styles>`,
                 contentTypes: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>',
                 rootRels: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
