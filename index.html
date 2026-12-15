@@ -69,10 +69,10 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                     <div>
-                        <label for="tpl-numbering-scheme" class="block text-xs font-bold text-slate-700 mb-1">2. Skema Penomoran Sub-Bab</label>
+                        <label for="tpl-numbering-scheme" class="block text-xs font-bold text-slate-700 mb-1">2. Skema Penomoran Sub-Bab &amp; Daftar Isi</label>
                         <select id="tpl-numbering-scheme" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-brand-500 focus:outline-none">
                             <option value="hierarchical">Hierarki Abjad-Angka (BAB &rarr; A. &rarr; 1. &rarr; a. &rarr; 1) &rarr; a))</option>
-                            <option value="numeric-dot">Numerik Bertitik (BAB &rarr; 1.1 &rarr; 1.1.1)</option>
+                            <option value="numeric-dot">Numerik Bertitik (BAB &rarr; 1.1. &rarr; 1.1.1.)</option>
                         </select>
                     </div>
                     <div class="flex flex-col justify-center">
@@ -87,8 +87,8 @@
                     <p class="font-bold">Struktur Penomoran Halaman &amp; Sub-Bab Otomatis:</p>
                     <ul class="list-disc pl-5 space-y-0.5 text-emerald-800">
                         <li><strong>Halaman Judul (Cover):</strong> Tanpa nomor halaman (terhitung sebagai <em>i</em>).</li>
-                        <li><strong>Pengesahan, Kata Pengantar, Daftar Isi, Daftar Gambar, Daftar Tabel:</strong> Halaman terpisah, penomoran <strong>Romawi kecil (ii–vi) di tengah bawah</strong>.</li>
-                        <li><strong>BAB I–V &amp; Daftar Pustaka:</strong> Section terpisah; <strong>awal bab di tengah bawah</strong>, <strong>halaman berikutnya di kanan atas</strong>; sub-bab setiap bab selalu mulai dari <strong>A.</strong> dengan jarak TAB <strong>1,27 cm</strong>.</li>
+                        <li><strong>Pengesahan, Kata Pengantar, Daftar Isi, Daftar Gambar, Daftar Tabel:</strong> Halaman terpisah, penomoran <strong>Romawi kecil (ii–vi) di tengah bawah</strong>; sub-bab di Daftar Isi rata kiri sejajar huruf <strong>B</strong> pada BAB.</li>
+                        <li><strong>BAB I–V &amp; Daftar Pustaka:</strong> Section terpisah; <strong>awal bab di tengah bawah</strong>, <strong>halaman berikutnya di kanan atas</strong>; sub-bab setiap bab mulai dari <strong>A.</strong> (atau <strong>1.1.</strong>) dengan jarak TAB <strong>1,27 cm</strong>.</li>
                     </ul>
                 </div>
 
@@ -532,13 +532,13 @@
     <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print mt-auto">
         <p class="flex flex-wrap items-center justify-center gap-2">
             <span><strong>DocuCheck Skripsi &amp; Laporan</strong></span>
-            <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold border border-slate-200">v2.2.1</span>
+            <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold border border-slate-200">v2.2.2</span>
             <span>— Pemeriksaan &amp; Pembuatan Template XML (.docx) 100% Client-Side Tanpa Unggah ke Server.</span>
         </p>
     </footer>
 
     <script>
-        const APP_VERSION = 'v2.2.1';
+        const APP_VERSION = 'v2.2.2';
         const STORAGE_KEY = 'docucheck_rules_v2';
 
         const DEFAULT_RULES = {
@@ -1162,7 +1162,6 @@
             const tabCm = (rules && rules.numberingTabCm) || 1.27, tol = Math.max(0.35, tabCm * 0.5);
             for (const item of outline) {
                 if (item.level < 0 || item.leftCm === undefined || item.leftCm === null) continue;
-                // Hitung posisi awal label (untuk hanging indent Word: labelStart = left - hanging)
                 const labelStartCm = Math.max(0, item.leftCm - (item.hangingCm || 0));
                 if (item.level === 0) {
                     if (!item.isCentered && Math.abs(labelStartCm) > tol) findings.push({ type: 'NUM_INDENT', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Indentasi "${item.label}" seharusnya 0 cm atau rata tengah; terdeteksi ${labelStartCm.toFixed(2)} cm.` });
@@ -1937,15 +1936,31 @@
                 emptyLine(2), para('[Kota], [Bulan Tahun]', { align: 'right', lineTw: singleTw }), emptyLine(2), para('Penulis', { align: 'right', bold: true, lineTw: singleTw })
             ].join('');
 
-            const tocRow = (l, pg, b) => para(l, { align: 'left', bold: b, dotTabPos: contentW, tabText: pg, lineTw: singleTw, afterTw: 60 });
+            const tocRow = (l, pg, b) => para(l, { align: 'left', bold: b, leftTw: 0, dotTabPos: contentW, tabText: pg, lineTw: singleTw, afterTw: 60 });
+            const tocSub = (chapNum, subIdx, letter, title, pg) => {
+                const prefix = scheme === 'numeric-dot' ? `${chapNum}.${subIdx}.` : `${letter}.`;
+                return tocRow(`${prefix} ${title}`, pg, false);
+            };
             const daftarIsi = brk => [
                 para('DAFTAR ISI', { pageBreakBefore: brk, align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
                 tocRow('HALAMAN JUDUL', 'i', true), tocRow('HALAMAN PENGESAHAN', 'ii', true), tocRow('KATA PENGANTAR', 'iii', true),
                 tocRow('DAFTAR ISI', 'iv', true), tocRow('DAFTAR GAMBAR', 'v', true), tocRow('DAFTAR TABEL', 'vi', true),
-                tocRow('BAB I PENDAHULUAN', '1', true), tocRow('   A. Latar Belakang', '1', false), tocRow('   B. Rumusan Masalah', '2', false),
-                tocRow('BAB II TINJAUAN PUSTAKA', '3', true), tocRow('   A. Landasan Teori', '3', false), tocRow('   B. Kajian Penelitian Terdahulu', '4', false),
-                tocRow('BAB III METODOLOGI PENELITIAN', '5', true), tocRow('BAB IV HASIL DAN PEMBAHASAN', '7', true),
-                tocRow('BAB V PENUTUP', '9', true), tocRow('DAFTAR PUSTAKA', '11', true)
+                tocRow('BAB I PENDAHULUAN', '1', true),
+                tocSub(1, 1, 'A', 'Latar Belakang', '1'),
+                tocSub(1, 2, 'B', 'Rumusan Masalah', '2'),
+                tocRow('BAB II TINJAUAN PUSTAKA', '3', true),
+                tocSub(2, 1, 'A', 'Landasan Teori', '3'),
+                tocSub(2, 2, 'B', 'Kajian Penelitian Terdahulu', '4'),
+                tocRow('BAB III METODOLOGI PENELITIAN', '5', true),
+                tocSub(3, 1, 'A', 'Desain Penelitian', '5'),
+                tocSub(3, 2, 'B', 'Metode Pengujian dan Validasi', '6'),
+                tocRow('BAB IV HASIL DAN PEMBAHASAN', '7', true),
+                tocSub(4, 1, 'A', 'Hasil Implementasi', '7'),
+                tocSub(4, 2, 'B', 'Pembahasan Hasil Uji', '8'),
+                tocRow('BAB V PENUTUP', '9', true),
+                tocSub(5, 1, 'A', 'Kesimpulan', '9'),
+                tocSub(5, 2, 'B', 'Saran Pengembangan', '10'),
+                tocRow('DAFTAR PUSTAKA', '11', true)
             ].join('');
             const daftarGambar = brk => [
                 para('DAFTAR GAMBAR', { pageBreakBefore: brk, align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
@@ -1962,13 +1977,12 @@
                 const p2 = 'Halaman kedua pada bab ini menunjukkan perpindahan posisi nomor halaman secara otomatis ke pojok kanan atas, sedangkan halaman awal bab tetap meletakkan nomor halaman pada posisi tengah bawah sesuai kaidah tata letak skripsi.';
                 return [
                     para(title, { align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
-                    subHead(sA[0], 0, numId, `${n}.1`), para(p1, { align: bodyAlign, firstLineTw }),
-                    subHead(sA[1], 1, numId, `${n}.1.1`), para(p1, { align: bodyAlign, firstLineTw }),
-                    subHead(sA[2], 2, numId, `${n}.1.1.1`), para(p1, { align: bodyAlign, firstLineTw }),
-                    subHead(sA[3], 3, numId, `${n}.1.1.1.1`), para(p1, { align: bodyAlign, firstLineTw }),
-                    subHead(sA[4], 4, numId, `${n}.1.1.1.2`), para(p1, { align: bodyAlign, firstLineTw }),
-                    // Sub-bab B pada halaman 2 memakai w:numPr agar otomatis menjadi "B." dengan jarak TAB 1,27 cm
-                    subHead(sB, 0, numId, `${n}.2`, true),
+                    subHead(sA[0], 0, numId, `${n}.1.`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sA[1], 1, numId, `${n}.1.1.`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sA[2], 2, numId, `${n}.1.1.1.`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sA[3], 3, numId, `${n}.1.1.1.1.`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sA[4], 4, numId, `${n}.1.1.1.2.`), para(p1, { align: bodyAlign, firstLineTw }),
+                    subHead(sB, 0, numId, `${n}.2.`, true),
                     para(p2, { align: bodyAlign, firstLineTw }),
                     para('Uraian lanjutan dapat ditambahkan pada bagian ini dengan tetap menjaga konsistensi jenis huruf, ukuran teks, serta batas margin dokumen yang telah ditentukan.', { align: bodyAlign, firstLineTw })
                 ].join('');
@@ -2016,8 +2030,6 @@
 
             const pageRuns = `<w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${rPrXml(sizeHp)}<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${rPrXml(sizeHp)}<w:t>1</w:t></w:r><w:r>${rPrXml(sizeHp)}<w:fldChar w:fldCharType="end"/></w:r>`;
 
-            // Jarak label -> teks tepat 1 TAB (tabTw = 1,27 cm):
-            // suff="tab", tab stop num di (ilvl+1)*tabTw, left=(ilvl+1)*tabTw, hanging=tabTw
             const lvl = (ilvl, fmt, txt) => {
                 const textPosTw = (ilvl + 1) * tabTw;
                 return `<w:lvl w:ilvl="${ilvl}">` +
