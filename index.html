@@ -78,7 +78,7 @@
                     <div class="flex flex-col justify-center">
                         <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
                             <input type="checkbox" id="tpl-sync-rules" class="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
-                            <span>Sekaligus terapkan preset format ini ke panel <strong>Standar Aturan Penulisan</strong>.</span>
+                            <span>Sekaligus terapkan preset &amp; skema penomoran ini ke panel <strong>Standar Aturan Penulisan</strong>.</span>
                         </label>
                     </div>
                 </div>
@@ -145,7 +145,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span>Unduh Template Format</span>
                 </button>
-                <button type="button" onclick="toggleMobileRules()" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition cursor-pointer">
+                <button type="button" id="btn-mobile-rules" aria-expanded="false" aria-controls="rules-panel" onclick="toggleMobileRules()" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     <span>Aturan</span>
                 </button>
@@ -178,23 +178,32 @@
                     <button type="button" onclick="resetRulesToDefault()" title="Kembalikan ke Standar 4-4-3-3" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">Reset 4-4-3-3</button>
                 </div>
 
-                <!-- Baris Ekspor / Impor Aturan (.json) -->
-                <div class="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-semibold text-slate-500">Bagikan Standar:</span>
-                    <div class="flex items-center gap-1.5">
-                        <input type="file" id="import-rules-input" accept=".json,application/json" class="hidden" onchange="importRulesJson(event)">
-                        <button type="button" onclick="document.getElementById('import-rules-input').click()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 transition cursor-pointer">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                            <span>Impor .json</span>
-                        </button>
-                        <button type="button" onclick="exportRulesJson()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            <span>Ekspor .json</span>
-                        </button>
+                <!-- Preset Cepat & Ekspor/Impor Aturan (.json) -->
+                <div class="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-slate-500">Bagikan Standar:</span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="file" id="import-rules-input" accept=".json,application/json" class="hidden" onchange="importRulesJson(event)">
+                            <button type="button" onclick="document.getElementById('import-rules-input').click()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 transition cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                <span>Impor .json</span>
+                            </button>
+                            <button type="button" onclick="exportRulesJson()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                <span>Ekspor .json</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 flex-wrap">
+                        <span class="text-[10px] font-semibold text-slate-400 mr-0.5">Preset:</span>
+                        <button type="button" onclick="applyQuickPreset('nasional-tnr')" class="text-[10px] px-2 py-0.5 rounded-md bg-white hover:bg-brand-50 border border-slate-300 hover:border-brand-400 text-slate-700 cursor-pointer transition">Nasional A4</button>
+                        <button type="button" onclick="applyQuickPreset('teknik-calibri')" class="text-[10px] px-2 py-0.5 rounded-md bg-white hover:bg-brand-50 border border-slate-300 hover:border-brand-400 text-slate-700 cursor-pointer transition">Teknik Calibri</button>
+                        <button type="button" onclick="applyQuickPreset('folio-f4')" class="text-[10px] px-2 py-0.5 rounded-md bg-white hover:bg-brand-50 border border-slate-300 hover:border-brand-400 text-slate-700 cursor-pointer transition">Folio F4</button>
+                        <button type="button" onclick="applyQuickPreset('kuarto-double')" class="text-[10px] px-2 py-0.5 rounded-md bg-white hover:bg-brand-50 border border-slate-300 hover:border-brand-400 text-slate-700 cursor-pointer transition">Kuarto 2.0</button>
                     </div>
                 </div>
 
-                <form id="rules-form" class="p-4 sm:p-5 space-y-5 max-h-[calc(100vh-14.5rem)] overflow-y-auto">
+                <form id="rules-form" class="p-4 sm:p-5 space-y-5 max-h-[calc(100vh-16rem)] overflow-y-auto">
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" for="rule-paper-size">1. Ukuran Kertas Wajib</label>
                         <select id="rule-paper-size" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
@@ -310,12 +319,19 @@
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600" for="rule-validate-numbering">8. Penomoran Hierarkis Bab &amp; Sub-bab</label>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600" for="rule-validate-numbering">8. Penomoran Bab &amp; Sub-bab</label>
                         <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
                             <input type="checkbox" id="rule-validate-numbering" class="mt-0.5 rounded border-slate-300 text-brand-600">
-                            <span>Validasi pola: <span class="font-mono text-[11px] text-brand-700">BAB I &rarr; A. &rarr; 1. &rarr; a. &rarr; 1) &rarr; a)</span> (deteksi lompat level &amp; urutan).</span>
+                            <span>Aktifkan validasi hierarki &amp; urutan penomoran bab/sub-bab.</span>
                         </label>
-                        <div class="flex items-center gap-2 pt-1 text-[11px] text-slate-600">
+                        <div>
+                            <label for="rule-numbering-scheme" class="block text-[11px] text-slate-600 mb-1">Pola penomoran yang diharapkan:</label>
+                            <select id="rule-numbering-scheme" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-brand-500 focus:outline-none">
+                                <option value="hierarchical">BAB I &rarr; A. &rarr; 1. &rarr; a. &rarr; 1) &rarr; a)</option>
+                                <option value="numeric-dot">BAB I &rarr; 1.1. &rarr; 1.1.1.</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2 pt-0.5 text-[11px] text-slate-600">
                             <label for="rule-numbering-tab" class="shrink-0">Lebar 1 tab:</label>
                             <input id="rule-numbering-tab" type="number" step="0.05" min="0.5" max="3" value="1.27" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-slate-700 font-mono text-[11px]">
                             <span class="text-slate-400">cm (A.=0, 1.=1 tab, dst.)</span>
@@ -352,6 +368,9 @@
                             </span>
                         </div>
                     </div>
+
+                    <!-- Ringkasan Standar Aktif -->
+                    <div id="active-rules-strip" class="mt-3.5 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-slate-600"></div>
 
                     <div id="loading-indicator" class="hidden mt-4 p-4 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-center gap-3" role="status" aria-live="polite">
                         <svg class="animate-spin h-5 w-5 text-brand-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
@@ -425,9 +444,9 @@
 
                             <div class="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Total Kata</p><p id="stat-words" class="text-lg font-bold text-slate-900 font-mono mt-1">0</p><p id="stat-pages-est" class="text-[11px] text-slate-400 mt-0.5">~0 halaman</p></div>
-                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Paragraf Isi</p><p id="stat-paragraphs" class="text-lg font-bold text-slate-900 font-mono mt-1">0</p><p id="stat-paragraphs-sub" class="text-[11px] text-slate-400 mt-0.5">paragraf naratif</p></div>
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Paragraf Isi</p><p id="stat-paragraphs" class="text-lg font-bold text-slate-900 font-mono mt-1">0</p><p class="text-[11px] text-slate-400 mt-0.5">paragraf naratif</p></div>
                                 <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Ukuran Kertas</p><p id="stat-paper" class="text-sm font-bold text-slate-900 font-mono mt-1.5">-</p><p id="stat-paper-dim" class="text-[11px] text-slate-400 mt-0.5">- × - cm</p></div>
-                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Margin (A-Ki-B-Ka)</p><p id="stat-margins" class="text-sm font-bold text-slate-900 font-mono mt-1.5">-</p><p class="text-[11px] text-slate-400 mt-0.5">satuan cm</p></div>
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200"><p class="text-[11px] font-medium text-slate-500">Margin (A-Ki-B-Ka)</p><p id="stat-margins" class="text-sm font-bold text-slate-900 font-mono mt-1.5">-</p><p id="stat-margins-sec" class="text-[11px] text-slate-400 mt-0.5">satuan cm</p></div>
                             </div>
                         </div>
 
@@ -473,7 +492,7 @@
                                     <h3 class="font-bold text-slate-900 text-base">Struktur Penomoran Bab &amp; Sub-bab</h3>
                                     <span id="numbering-scheme-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">-</span>
                                 </div>
-                                <p class="text-xs text-slate-500 mt-0.5">Hierarki yang diharapkan: BAB &rarr; A. &rarr; 1. &rarr; a. &rarr; 1) &rarr; a)</p>
+                                <p id="numbering-subtitle" class="text-xs text-slate-500 mt-0.5">Hierarki yang diharapkan: BAB &rarr; A. &rarr; 1. &rarr; a. &rarr; 1) &rarr; a)</p>
                             </div>
                             <span id="numbering-anomaly-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 shrink-0">0 Anomali</span>
                         </div>
@@ -532,13 +551,13 @@
     <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print mt-auto">
         <p class="flex flex-wrap items-center justify-center gap-2">
             <span><strong>DocuCheck Skripsi &amp; Laporan</strong></span>
-            <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold border border-slate-200">v2.2.2</span>
+            <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold border border-slate-200">v2.3.0</span>
             <span>— Pemeriksaan &amp; Pembuatan Template XML (.docx) 100% Client-Side Tanpa Unggah ke Server.</span>
         </p>
     </footer>
 
     <script>
-        const APP_VERSION = 'v2.2.2';
+        const APP_VERSION = 'v2.3.0';
         const STORAGE_KEY = 'docucheck_rules_v2';
 
         const DEFAULT_RULES = {
@@ -555,6 +574,7 @@
             ],
             forbiddenWords: ['saya', 'aku', 'kamu', 'kita', 'gak', 'nggak', 'yg', 'dgn', 'utk', 'krn'],
             validateNumbering: true,
+            numberingScheme: 'hierarchical',
             numberingTabCm: 1.27
         };
 
@@ -621,6 +641,23 @@
             select.value = String(val);
         }
 
+        function updateActiveRulesStrip() {
+            const el = document.getElementById('active-rules-strip');
+            if (!el) return;
+            const p = PAPER_DIMENSIONS[activeRules.paperSize] || PAPER_DIMENSIONS['A4'];
+            const sch = activeRules.numberingScheme === 'numeric-dot' ? 'BAB → 1.1.' : 'BAB → A. → 1.';
+            const pills = [
+                `${p.name}`,
+                `Margin ${activeRules.marginTop}-${activeRules.marginLeft}-${activeRules.marginBottom}-${activeRules.marginRight} cm`,
+                `${activeRules.fontFamily} ${activeRules.fontSize} pt`,
+                `Spasi ${activeRules.lineSpacing}`,
+                `Indent ${Number(activeRules.indentFirstLine).toFixed(2)} cm`,
+                sch
+            ];
+            el.innerHTML = '<span class="text-slate-400 font-medium mr-1">Standar aktif:</span>' +
+                pills.map(t => `<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 font-mono text-[10px] text-slate-700">${escapeHtml(t)}</span>`).join('');
+        }
+
         function populateRulesForm(r) {
             document.getElementById('rule-paper-size').value = r.paperSize;
             document.getElementById('rule-margin-top').value = r.marginTop;
@@ -642,7 +679,9 @@
             document.getElementById('rule-required-chapters').value = r.requiredChapters.join('\n');
             document.getElementById('rule-forbidden-words').value = r.forbiddenWords.join(', ');
             document.getElementById('rule-validate-numbering').checked = r.validateNumbering !== false;
+            document.getElementById('rule-numbering-scheme').value = r.numberingScheme || 'hierarchical';
             document.getElementById('rule-numbering-tab').value = r.numberingTabCm != null ? r.numberingTabCm : 1.27;
+            updateActiveRulesStrip();
         }
 
         function syncRulesFromForm() {
@@ -674,14 +713,29 @@
                 requiredChapters: rawChapters,
                 forbiddenWords: rawForbidden,
                 validateNumbering: document.getElementById('rule-validate-numbering').checked,
+                numberingScheme: document.getElementById('rule-numbering-scheme').value || 'hierarchical',
                 numberingTabCm: parseFloat(document.getElementById('rule-numbering-tab').value) || 1.27
             };
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
+            updateActiveRulesStrip();
         }
 
         function applyRulesAndReEvaluate(showNotification = true) {
             syncRulesFromForm();
             if (showNotification) showToast('Pengaturan aturan & indentansi berhasil disimpan.', 'success');
+            if (lastExtractedData) {
+                lastReport = evaluateAgainstRules(lastExtractedData, activeRules);
+                renderAuditDashboard(lastReport, lastIsDemo);
+            }
+        }
+
+        function applyQuickPreset(presetId) {
+            const preset = TEMPLATE_FORMATS.find(f => f.id === presetId && f.rules);
+            if (!preset) return;
+            activeRules = { ...activeRules, ...preset.rules };
+            populateRulesForm(activeRules);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
+            showToast(`Preset "${preset.name}" diterapkan.`, 'success');
             if (lastExtractedData) {
                 lastReport = evaluateAgainstRules(lastExtractedData, activeRules);
                 renderAuditDashboard(lastReport, lastIsDemo);
@@ -747,8 +801,11 @@
 
         function toggleMobileRules() {
             const panel = document.getElementById('rules-panel');
+            const btn = document.getElementById('btn-mobile-rules');
             panel.classList.toggle('hidden');
-            if (!panel.classList.contains('hidden')) panel.scrollIntoView({ behavior: 'smooth' });
+            const open = !panel.classList.contains('hidden');
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) panel.scrollIntoView({ behavior: 'smooth' });
         }
 
         // ==================== PARSING & EKSTRAKSI XML (.DOCX) ====================
@@ -844,7 +901,10 @@
             if (!text) return null;
             let m;
             if ((m = text.match(/^BAB\s+([IVXLCDM]+)(?:[\s.]|$)/i))) return { level: 0, kind: 'BAB', label: 'BAB ' + m[1].toUpperCase(), numericValue: romanToInt(m[1]), source: 'manual' };
-            if ((m = text.match(/^(\d+(?:\.\d+)+)(?:[\s.)]|$)/))) return { level: -1, kind: 'numeric-dot', label: m[1], numericValue: null, source: 'manual' };
+            if ((m = text.match(/^(\d+(?:\.\d+)+)(?:[\s.)]|$)/))) {
+                const segs = m[1].split('.').map(Number);
+                if (segs.every(n => n >= 1 && n <= 50)) return { level: -1, kind: 'numeric-dot', label: m[1] + '.', segments: segs, numericValue: segs[segs.length - 1], source: 'manual' };
+            }
             if ((m = text.match(/^([A-Z])\.(?:\s|$)/))) return { level: 1, kind: 'A.', label: m[1] + '.', numericValue: letterValue(m[1]), source: 'manual' };
             if ((m = text.match(/^(\d+)\)\s/))) { const v = parseInt(m[1], 10); if (v >= 1 && v <= 50) return { level: 4, kind: '1)', label: m[1] + ')', numericValue: v, source: 'manual' }; }
             if ((m = text.match(/^(\d+)\.\s/))) { const v = parseInt(m[1], 10); if (v >= 1 && v <= 50) return { level: 2, kind: '1.', label: m[1] + '.', numericValue: v, source: 'manual' }; }
@@ -964,6 +1024,15 @@
             const sectPrList = getWElements(docXml, 'sectPr');
             const mainSectPr = sectPrList[sectPrList.length - 1] || sectPrList[0];
             let paperWidthCm = 21.0, paperHeightCm = 29.7, marginTopCm = 0, marginLeftCm = 0, marginBottomCm = 0, marginRightCm = 0;
+            const sectionsMargins = [];
+            sectPrList.forEach(sp => {
+                const pgSz = getWElements(sp, 'pgSz')[0], pgMar = getWElements(sp, 'pgMar')[0];
+                if (pgMar) sectionsMargins.push({
+                    top: twipsToCm(getWAttr(pgMar, 'top')), left: twipsToCm(getWAttr(pgMar, 'left')),
+                    bottom: twipsToCm(getWAttr(pgMar, 'bottom')), right: twipsToCm(getWAttr(pgMar, 'right')),
+                    w: pgSz ? twipsToCm(getWAttr(pgSz, 'w')) : null, h: pgSz ? twipsToCm(getWAttr(pgSz, 'h')) : null
+                });
+            });
             if (mainSectPr) {
                 const pgSz = getWElements(mainSectPr, 'pgSz')[0];
                 if (pgSz) { paperWidthCm = twipsToCm(getWAttr(pgSz, 'w')); paperHeightCm = twipsToCm(getWAttr(pgSz, 'h')); }
@@ -1071,7 +1140,7 @@
                     });
                 }
 
-                if (isBodyParagraph && !isHeadingStyle && pAlign !== 'center' && !inTable && !isNumberingItem) {
+                if (isBodyParagraph && !isHeadingStyle && pAlign !== 'center' && !inTable && !isNumberingItem && !inBibliography) {
                     bodyParagraphCount++;
                     let pSpacing = defaultLineSpacing;
                     const spacingEl = pPr ? getWElements(pPr, 'spacing')[0] : null;
@@ -1111,7 +1180,7 @@
             for (const [spVal, freq] of Object.entries(spacingCounts)) { if (freq > maxFreq) { maxFreq = freq; dominantSpacing = parseFloat(spVal); } }
 
             return {
-                fileName, paperWidthCm, paperHeightCm, marginTopCm, marginLeftCm, marginBottomCm, marginRightCm,
+                fileName, paperWidthCm, paperHeightCm, marginTopCm, marginLeftCm, marginBottomCm, marginRightCm, sectionsMargins,
                 totalWords, nonEmptyParagraphCount, bodyParagraphCount, fontUsageMap, paragraphFontInfo,
                 paragraphMetrics, dominantSpacing, narrativeParagraphsIndent, numberingOutline, fullText, paragraphsText: fullTextParts
             };
@@ -1126,13 +1195,46 @@
             if (counts['BAB'] > 0) return 'bab-only';
             return 'none';
         }
-        function validateNumberingHierarchy(outline) {
+        function validateNumberingHierarchy(outline, expectedScheme = 'hierarchical') {
             const findings = [];
             if (!outline || outline.length === 0) return { findings, scheme: 'none', counts: {}, totalItems: 0 };
             const counts = {}, levelCounters = {};
-            let prevLevel = -1, anomalousParentPara = null;
+            let prevLevel = -1, anomalousParentPara = null, currentBabNum = null, prevDepth = 1;
+
             for (const item of outline) {
                 counts[item.kind] = (counts[item.kind] || 0) + 1;
+
+                if (expectedScheme === 'numeric-dot') {
+                    if (item.level === 0) {
+                        if (item.numericValue != null) {
+                            if (currentBabNum != null && item.numericValue !== currentBabNum + 1) {
+                                findings.push({ type: 'SEQUENCE_GAP', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Urutan BAB "${item.label}" tidak berurutan (sebelumnya ${currentBabNum}, seharusnya ${currentBabNum + 1}).` });
+                            }
+                            currentBabNum = item.numericValue;
+                        }
+                        for (const k of Object.keys(levelCounters)) delete levelCounters[k];
+                        prevDepth = 1;
+                    } else if (item.kind === 'numeric-dot' && item.segments) {
+                        const segs = item.segments, depth = segs.length;
+                        if (currentBabNum != null && segs[0] !== currentBabNum) {
+                            findings.push({ type: 'PARENT_MISNUMBERED', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Nomor "${item.label}" tidak sesuai dengan BAB aktif (${currentBabNum}.x).` });
+                        }
+                        if (depth > prevDepth + 1) {
+                            findings.push({ type: 'LEVEL_SKIP', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Loncat kedalaman penomoran ke "${item.label}" (melewati tingkat ${prevDepth + 1}).` });
+                        }
+                        const parentKey = segs.slice(0, -1).join('.');
+                        for (const k of Object.keys(levelCounters)) if (k.split('.').length >= depth && !k.startsWith(parentKey)) delete levelCounters[k];
+                        const lastVal = segs[depth - 1];
+                        if (levelCounters[parentKey] !== undefined && lastVal !== levelCounters[parentKey] + 1) {
+                            findings.push({ type: 'SEQUENCE_GAP', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Urutan "${item.label}" tidak berurutan; sebelumnya ${parentKey}.${levelCounters[parentKey]}, seharusnya ${parentKey}.${levelCounters[parentKey] + 1}.` });
+                        }
+                        levelCounters[parentKey] = lastVal;
+                        prevDepth = depth;
+                    }
+                    continue;
+                }
+
+                // Skema default: BAB -> A. -> 1. -> a. -> 1) -> a)
                 if (item.level < 0) { prevLevel = -1; continue; }
                 if (prevLevel >= 0 && item.level > prevLevel + 1) {
                     findings.push({ type: 'LEVEL_SKIP', paragraphNumber: item.paragraphNumber, label: item.label, detail: `Loncat dari "${levelKindName(prevLevel)}" (level ${prevLevel}) ke "${item.kind}" (level ${item.level}); level ${prevLevel + 1} terlewat.` });
@@ -1158,7 +1260,7 @@
         }
         function validateNumberingIndentation(outline, rules) {
             const findings = [];
-            if (!outline || outline.length === 0) return findings;
+            if (!outline || outline.length === 0 || rules.numberingScheme === 'numeric-dot') return findings;
             const tabCm = (rules && rules.numberingTabCm) || 1.27, tol = Math.max(0.35, tabCm * 0.5);
             for (const item of outline) {
                 if (item.level < 0 || item.leftCm === undefined || item.leftCm === null) continue;
@@ -1186,7 +1288,12 @@
                 Math.abs(data.marginBottomCm - rules.marginBottom) <= tol ? null : `Bawah (${data.marginBottomCm} ≠ ${rules.marginBottom})`,
                 Math.abs(data.marginRightCm - rules.marginRight) <= tol ? null : `Kanan (${data.marginRightCm} ≠ ${rules.marginRight})`
             ].filter(Boolean);
-            checks.push({ category: 'Tata Letak', parameter: 'Margin Halaman (A-Ki-B-Ka)', standard: `${rules.marginTop} - ${rules.marginLeft} - ${rules.marginBottom} - ${rules.marginRight} cm`, detected: `${data.marginTopCm} - ${data.marginLeftCm} - ${data.marginBottomCm} - ${data.marginRightCm} cm`, passed: mOk.length === 0, note: mOk.length === 0 ? 'Margin sesuai (toleransi ±0.15 cm).' : `Revisi sisi: ${mOk.join(', ')}.` });
+            const badSections = (data.sectionsMargins || []).filter(s =>
+                Math.abs(s.top - rules.marginTop) > tol || Math.abs(s.left - rules.marginLeft) > tol ||
+                Math.abs(s.bottom - rules.marginBottom) > tol || Math.abs(s.right - rules.marginRight) > tol
+            ).length;
+            const marginsPassed = mOk.length === 0 && badSections === 0;
+            checks.push({ category: 'Tata Letak', parameter: 'Margin Halaman (A-Ki-B-Ka)', standard: `${rules.marginTop} - ${rules.marginLeft} - ${rules.marginBottom} - ${rules.marginRight} cm`, detected: `${data.marginTopCm} - ${data.marginLeftCm} - ${data.marginBottomCm} - ${data.marginRightCm} cm`, passed: marginsPassed, note: marginsPassed ? `Margin sesuai pada seluruh section (toleransi ±0.15 cm).` : (mOk.length ? `Revisi sisi: ${mOk.join(', ')}.` : `Ada ${badSections} section awal/lain yang marginnya berbeda.`) });
 
             const sortedFonts = Object.entries(data.fontUsageMap).sort((a, b) => b[1] - a[1]);
             const totalChars = sortedFonts.reduce((acc, [, c]) => acc + c, 0) || 1;
@@ -1252,13 +1359,15 @@
             checks.push({ category: 'Struktur', parameter: 'Kelengkapan Bab & Bagian Wajib', standard: `${rules.requiredChapters.length} bagian wajib`, detected: `${foundChap} dari ${rules.requiredChapters.length} ditemukan`, passed: foundChap === rules.requiredChapters.length, note: foundChap === rules.requiredChapters.length ? 'Seluruh bagian wajib lengkap.' : `${rules.requiredChapters.length - foundChap} bagian wajib belum ditemukan.` });
 
             let numberingReport = { findings: [], scheme: 'none', counts: {}, totalItems: 0 };
+            const expectedScheme = rules.numberingScheme || 'hierarchical';
             if (rules.validateNumbering) {
-                numberingReport = validateNumberingHierarchy(data.numberingOutline || []);
+                numberingReport = validateNumberingHierarchy(data.numberingOutline || [], expectedScheme);
                 const numIndF = validateNumberingIndentation(data.numberingOutline || [], rules);
                 if (numIndF.length) numberingReport.findings = numberingReport.findings.concat(numIndF);
-                const schLabel = { hierarchical: 'A./1./a./1)/a)', 'numeric-dot': '1.1/1.1.1', 'bab-only': 'BAB saja', none: 'Tak terdeteksi' }[numberingReport.scheme] || numberingReport.scheme;
-                const numOk = numberingReport.totalItems > 0 && numberingReport.scheme === 'hierarchical' && numberingReport.findings.length === 0;
-                checks.push({ category: 'Struktur', parameter: 'Penomoran Hierarkis Bab & Sub-bab', standard: 'BAB → A. → 1. → a. → 1) → a)', detected: `${numberingReport.totalItems} item; ${schLabel}; ${numberingReport.findings.length} anomali`, passed: numOk, note: numOk ? 'Hierarki & urutan penomoran konsisten.' : 'Periksa skema/urutan/indentasi penomoran di kartu Struktur Penomoran.' });
+                const schLabel = { hierarchical: 'A./1./a./1)/a)', 'numeric-dot': '1.1./1.1.1.', 'bab-only': 'BAB saja', none: 'Tak terdeteksi' }[numberingReport.scheme] || numberingReport.scheme;
+                const expLabel = expectedScheme === 'numeric-dot' ? 'BAB → 1.1. → 1.1.1.' : 'BAB → A. → 1. → a. → 1) → a)';
+                const numOk = numberingReport.totalItems > 0 && numberingReport.scheme === expectedScheme && numberingReport.findings.length === 0;
+                checks.push({ category: 'Struktur', parameter: 'Penomoran Hierarkis Bab & Sub-bab', standard: expLabel, detected: `${numberingReport.totalItems} item; ${schLabel}; ${numberingReport.findings.length} anomali`, passed: numOk, note: numOk ? 'Hierarki & urutan penomoran konsisten.' : 'Periksa skema/urutan/indentasi penomoran di kartu Struktur Penomoran.' });
             }
 
             const wordsOk = data.totalWords >= rules.minWords;
@@ -1338,6 +1447,8 @@
             document.getElementById('stat-paper').textContent = paperOk ? targetPaper.name : 'Custom';
             document.getElementById('stat-paper-dim').textContent = `${report.data.paperWidthCm} × ${report.data.paperHeightCm} cm`;
             document.getElementById('stat-margins').textContent = `${report.data.marginTopCm}-${report.data.marginLeftCm}-${report.data.marginBottomCm}-${report.data.marginRightCm}`;
+            const secCnt = (report.data.sectionsMargins || []).length;
+            document.getElementById('stat-margins-sec').textContent = secCnt > 1 ? `${secCnt} section terdeteksi` : 'satuan cm';
 
             const fontsEl = document.getElementById('stat-fonts-list'); fontsEl.innerHTML = '';
             const totCh = report.sortedFonts.reduce((a, [, c]) => a + c, 0) || 1;
@@ -1374,10 +1485,14 @@
             });
 
             const nr = report.numberingReport || { findings: [], scheme: 'none', totalItems: 0 };
-            const sLabels = { hierarchical: 'A./1./a./1)/a)', 'numeric-dot': '1.1/1.1.1', 'bab-only': 'BAB saja', none: 'Tak terdeteksi' };
+            const sLabels = { hierarchical: 'A./1./a./1)/a)', 'numeric-dot': '1.1./1.1.1.', 'bab-only': 'BAB saja', none: 'Tak terdeteksi' };
+            const expSch = activeRules.numberingScheme || 'hierarchical';
+            document.getElementById('numbering-subtitle').textContent = expSch === 'numeric-dot'
+                ? 'Hierarki yang diharapkan: BAB → 1.1. → 1.1.1.'
+                : 'Hierarki yang diharapkan: BAB → A. → 1. → a. → 1) → a)';
             const sBadge = document.getElementById('numbering-scheme-badge');
             sBadge.textContent = sLabels[nr.scheme] || nr.scheme;
-            sBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold border ' + (nr.scheme === 'hierarchical' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : nr.scheme === 'none' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-amber-50 text-amber-700 border-amber-200');
+            sBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold border ' + (nr.scheme === expSch ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : nr.scheme === 'none' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-amber-50 text-amber-700 border-amber-200');
             const aBadge = document.getElementById('numbering-anomaly-badge');
             aBadge.textContent = nr.findings.length === 0 ? 'Sesuai' : `${nr.findings.length} Anomali`;
             aBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ' + (nr.findings.length === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700');
@@ -1386,9 +1501,10 @@
             const outline = report.data.numberingOutline || [];
             if (!outline.length) outEl.innerHTML = '<p class="text-slate-400 italic">Tidak ada penomoran bab/sub-bab terdeteksi.</p>';
             else outline.forEach(item => {
-                const d = document.createElement('div'); d.className = 'flex items-center gap-2 py-0.5'; d.style.paddingLeft = `${Math.max(0, item.level) * 1.27}rem`;
+                const depth = item.segments ? (item.segments.length - 1) : Math.max(0, item.level);
+                const d = document.createElement('div'); d.className = 'flex items-center gap-2 py-0.5'; d.style.paddingLeft = `${depth * 1.27}rem`;
                 const txt = (item.text || '').substring(0, 55) + ((item.text || '').length > 55 ? '…' : '');
-                d.innerHTML = `<span class="font-bold ${item.level < 0 ? 'text-amber-700' : 'text-brand-700'} shrink-0">${escapeHtml(item.label)}</span><span class="text-slate-500 truncate">${escapeHtml(txt)}</span><span class="ml-auto text-[10px] text-slate-400 shrink-0">¶${item.paragraphNumber}</span>`;
+                d.innerHTML = `<span class="font-bold ${(item.level < 0 && expSch !== 'numeric-dot') ? 'text-amber-700' : 'text-brand-700'} shrink-0">${escapeHtml(item.label)}</span><span class="text-slate-500 truncate">${escapeHtml(txt)}</span><span class="ml-auto text-[10px] text-slate-400 shrink-0">¶${item.paragraphNumber}</span>`;
                 outEl.appendChild(d);
             });
 
@@ -1464,6 +1580,7 @@
             lastExtractedData = {
                 fileName: 'DRAFT_SKRIPSI_SISTEM_INFORMASI_2026_DEMO.docx',
                 paperWidthCm: 21.0, paperHeightCm: 29.7, marginTopCm: 4.0, marginLeftCm: 4.0, marginBottomCm: 2.54, marginRightCm: 2.54,
+                sectionsMargins: [{ top: 4.0, left: 4.0, bottom: 2.54, right: 2.54 }],
                 totalWords: 4820, nonEmptyParagraphCount: 164, bodyParagraphCount: 116,
                 fontUsageMap: { 'Times New Roman': 28450, 'Calibri': 2120, 'Arial': 480 },
                 paragraphFontInfo: [
@@ -1553,7 +1670,7 @@
                 case 'FONTDEF': { const sorted = Object.entries(data.fontUsageMap || {}).sort((a, b) => b[1] - a[1]); const tot = sorted.reduce((a, [, c]) => a + c, 0) || 1; const ratio = Math.round((sorted.filter(([f]) => f.toLowerCase().includes(rules.fontFamily.toLowerCase())).reduce((a, [, c]) => a + c, 0) / tot) * 100); resolved = ratio >= 85; concern = 'Jenis font'; detail = resolved ? `Sudah ${rules.fontFamily}` : `${ratio}% sesuai`; break; }
                 case 'SPACING': { const pm = data.paragraphMetrics || [], ratio = pm.length ? Math.round(pm.filter(m => Math.abs(m.spacing - rules.lineSpacing) <= 0.1).length / pm.length * 100) : 100; resolved = ratio >= 80; concern = 'Spasi baris'; detail = resolved ? `Sudah ${rules.lineSpacing}` : `Dominan ${data.dominantSpacing}`; break; }
                 case 'ALIGN': { const pm = data.paragraphMetrics || [], ratio = pm.length ? Math.round(pm.filter(m => m.align === rules.alignment).length / pm.length * 100) : 100; resolved = ratio >= 80; concern = 'Perataan teks'; detail = resolved ? 'Sesuai' : `${ratio}% sesuai`; break; }
-                case 'NUMSCHEME': { const sch = report.numberingReport ? report.numberingReport.scheme : 'none'; resolved = sch === 'hierarchical'; concern = 'Skema penomoran'; detail = resolved ? 'Hierarki sesuai' : `Terdeteksi: ${sch}`; break; }
+                case 'NUMSCHEME': { const exp = rules.numberingScheme || 'hierarchical', sch = report.numberingReport ? report.numberingReport.scheme : 'none'; resolved = sch === exp; concern = 'Skema penomoran'; detail = resolved ? 'Sesuai' : `Terdeteksi: ${sch}`; break; }
                 case 'CHAPTER': { const norm = (data.fullText || '').toUpperCase().replace(/\s+/g, ' '); const miss = (param || '').split(',').map(s => s.trim()).filter(t => t && !norm.includes(t.toUpperCase().replace(/\s+/g, ' '))); resolved = miss.length === 0; concern = 'Kelengkapan bab'; detail = resolved ? 'Lengkap' : `Belum ada: ${miss.join(', ')}`; break; }
                 case 'WORDS': { resolved = data.totalWords >= rules.minWords; concern = 'Jumlah kata'; detail = resolved ? `Sudah ${data.totalWords} kata` : `${data.totalWords}/${rules.minWords} kata`; break; }
                 case 'INDENT': { const f = (report.indentFindings || []).find(x => x.paragraphNumber === paraIdx); resolved = !f; concern = `Indentasi ¶${paraIdx}`; detail = resolved ? 'Sesuai' : f.detailText; break; }
@@ -1576,7 +1693,7 @@
             if (fc('Jenis & Ukuran Font Isi') && !fc('Jenis & Ukuran Font Isi').passed) add('FONTDEF', rules.fontFamily, 0);
             if (fc('Spasi Baris (Line Spacing)') && !fc('Spasi Baris (Line Spacing)').passed) add('SPACING', String(rules.lineSpacing), 0);
             if (fc('Perataan Paragraf Isi') && !fc('Perataan Paragraf Isi').passed) add('ALIGN', rules.alignment, 0);
-            if (rules.validateNumbering && report.numberingReport && report.numberingReport.scheme !== 'hierarchical') add('NUMSCHEME', '', 0);
+            if (rules.validateNumbering && report.numberingReport && report.numberingReport.scheme !== (rules.numberingScheme || 'hierarchical')) add('NUMSCHEME', '', 0);
             const missing = (report.chapterResults || []).filter(c => !c.found).map(c => c.title);
             if (missing.length) add('CHAPTER', missing.join(','), 0);
             if (fc('Minimal Jumlah Kata') && !fc('Minimal Jumlah Kata').passed) add('WORDS', String(rules.minWords), 0);
@@ -1679,13 +1796,19 @@
         function ensurePPr(docXml, pEl) { let pPr = getWElements(pEl, 'pPr')[0]; if (!pPr) { pPr = docXml.createElementNS(W_NS, 'w:pPr'); pEl.insertBefore(pPr, pEl.firstChild); } return pPr; }
         function setOrReplaceWChild(docXml, parent, localName, attrs) {
             let el = getWElements(parent, localName)[0];
-            if (!el) { el = docXml.createElementNS(W_NS, 'w:' + localName); parent.appendChild(el); }
+            if (!el) {
+                el = docXml.createElementNS(W_NS, 'w:' + localName);
+                const anchor = parent.localName === 'pPr' ? (getWElements(parent, 'rPr')[0] || getWElements(parent, 'sectPr')[0] || null) : null;
+                if (anchor) parent.insertBefore(el, anchor); else parent.appendChild(el);
+            }
             if (attrs) for (const k in attrs) { if (attrs[k] == null) { el.removeAttributeNS(W_NS, k); el.removeAttribute('w:' + k); } else el.setAttributeNS(W_NS, 'w:' + k, String(attrs[k])); }
             return el;
         }
         function setFontOnRPr(docXml, rPr, family, sizeHp) {
             let rf = getWElements(rPr, 'rFonts')[0];
             if (!rf) { rf = docXml.createElementNS(W_NS, 'w:rFonts'); rPr.insertBefore(rf, rPr.firstChild); }
+            // Hapus atribut theme agar font eksplisit benar-benar menimpa minorHAnsi/majorHAnsi
+            ['asciiTheme', 'hAnsiTheme', 'eastAsiaTheme', 'cstheme'].forEach(a => { rf.removeAttributeNS(W_NS, a); rf.removeAttribute('w:' + a); });
             rf.setAttributeNS(W_NS, 'w:ascii', family); rf.setAttributeNS(W_NS, 'w:hAnsi', family); rf.setAttributeNS(W_NS, 'w:cs', family);
             if (sizeHp) {
                 ['sz', 'szCs'].forEach(tag => {
@@ -1773,7 +1896,9 @@
 
         // ==================== GENERATOR TEMPLATE LENGKAP & PER HALAMAN ====================
         function openTemplateModal() {
-            syncRulesFromForm(); renderTemplateModalOptions();
+            syncRulesFromForm();
+            document.getElementById('tpl-numbering-scheme').value = activeRules.numberingScheme || 'hierarchical';
+            renderTemplateModalOptions();
             document.getElementById('template-modal').classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
         }
@@ -1810,8 +1935,8 @@
             const preset = TEMPLATE_FORMATS.find(f => f.id === selectedTemplateFormatId) || TEMPLATE_FORMATS[0];
             const rules = preset.rules ? { ...activeRules, ...preset.rules } : { ...activeRules };
             const numberingScheme = document.getElementById('tpl-numbering-scheme').value || 'hierarchical';
-            if (document.getElementById('tpl-sync-rules').checked && preset.rules) {
-                activeRules = { ...activeRules, ...preset.rules };
+            if (document.getElementById('tpl-sync-rules').checked) {
+                activeRules = { ...(preset.rules ? { ...activeRules, ...preset.rules } : activeRules), numberingScheme };
                 populateRulesForm(activeRules);
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRules)); } catch (e) {}
                 if (lastExtractedData) { lastReport = evaluateAgainstRules(lastExtractedData, activeRules); renderAuditDashboard(lastReport, lastIsDemo); }
@@ -1937,29 +2062,16 @@
             ].join('');
 
             const tocRow = (l, pg, b) => para(l, { align: 'left', bold: b, leftTw: 0, dotTabPos: contentW, tabText: pg, lineTw: singleTw, afterTw: 60 });
-            const tocSub = (chapNum, subIdx, letter, title, pg) => {
-                const prefix = scheme === 'numeric-dot' ? `${chapNum}.${subIdx}.` : `${letter}.`;
-                return tocRow(`${prefix} ${title}`, pg, false);
-            };
+            const tocSub = (chapNum, subIdx, letter, title, pg) => tocRow(`${scheme === 'numeric-dot' ? `${chapNum}.${subIdx}.` : `${letter}.`} ${title}`, pg, false);
             const daftarIsi = brk => [
                 para('DAFTAR ISI', { pageBreakBefore: brk, align: 'center', bold: true, sizeHp: titleSizeHp, outlineLvl: 0 }), emptyLine(1),
                 tocRow('HALAMAN JUDUL', 'i', true), tocRow('HALAMAN PENGESAHAN', 'ii', true), tocRow('KATA PENGANTAR', 'iii', true),
                 tocRow('DAFTAR ISI', 'iv', true), tocRow('DAFTAR GAMBAR', 'v', true), tocRow('DAFTAR TABEL', 'vi', true),
-                tocRow('BAB I PENDAHULUAN', '1', true),
-                tocSub(1, 1, 'A', 'Latar Belakang', '1'),
-                tocSub(1, 2, 'B', 'Rumusan Masalah', '2'),
-                tocRow('BAB II TINJAUAN PUSTAKA', '3', true),
-                tocSub(2, 1, 'A', 'Landasan Teori', '3'),
-                tocSub(2, 2, 'B', 'Kajian Penelitian Terdahulu', '4'),
-                tocRow('BAB III METODOLOGI PENELITIAN', '5', true),
-                tocSub(3, 1, 'A', 'Desain Penelitian', '5'),
-                tocSub(3, 2, 'B', 'Metode Pengujian dan Validasi', '6'),
-                tocRow('BAB IV HASIL DAN PEMBAHASAN', '7', true),
-                tocSub(4, 1, 'A', 'Hasil Implementasi', '7'),
-                tocSub(4, 2, 'B', 'Pembahasan Hasil Uji', '8'),
-                tocRow('BAB V PENUTUP', '9', true),
-                tocSub(5, 1, 'A', 'Kesimpulan', '9'),
-                tocSub(5, 2, 'B', 'Saran Pengembangan', '10'),
+                tocRow('BAB I PENDAHULUAN', '1', true), tocSub(1, 1, 'A', 'Latar Belakang', '1'), tocSub(1, 2, 'B', 'Rumusan Masalah', '2'),
+                tocRow('BAB II TINJAUAN PUSTAKA', '3', true), tocSub(2, 1, 'A', 'Landasan Teori', '3'), tocSub(2, 2, 'B', 'Kajian Penelitian Terdahulu', '4'),
+                tocRow('BAB III METODOLOGI PENELITIAN', '5', true), tocSub(3, 1, 'A', 'Desain Penelitian', '5'), tocSub(3, 2, 'B', 'Metode Pengujian dan Validasi', '6'),
+                tocRow('BAB IV HASIL DAN PEMBAHASAN', '7', true), tocSub(4, 1, 'A', 'Hasil Implementasi', '7'), tocSub(4, 2, 'B', 'Pembahasan Hasil Uji', '8'),
+                tocRow('BAB V PENUTUP', '9', true), tocSub(5, 1, 'A', 'Kesimpulan', '9'), tocSub(5, 2, 'B', 'Saran Pengembangan', '10'),
                 tocRow('DAFTAR PUSTAKA', '11', true)
             ].join('');
             const daftarGambar = brk => [
@@ -2032,16 +2144,9 @@
 
             const lvl = (ilvl, fmt, txt) => {
                 const textPosTw = (ilvl + 1) * tabTw;
-                return `<w:lvl w:ilvl="${ilvl}">` +
-                    '<w:start w:val="1"/>' +
-                    `<w:numFmt w:val="${fmt}"/>` +
-                    `<w:lvlText w:val="${txt}"/>` +
-                    '<w:lvlJc w:val="left"/>' +
-                    '<w:suff w:val="tab"/>' +
-                    `<w:pPr><w:tabs><w:tab w:val="num" w:pos="${textPosTw}"/></w:tabs><w:ind w:left="${textPosTw}" w:hanging="${tabTw}"/></w:pPr>` +
-                    '</w:lvl>';
+                return `<w:lvl w:ilvl="${ilvl}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${txt}"/><w:lvlJc w:val="left"/><w:suff w:val="tab"/><w:pPr><w:tabs><w:tab w:val="num" w:pos="${textPosTw}"/></w:tabs><w:ind w:left="${textPosTw}" w:hanging="${tabTw}"/></w:pPr></w:lvl>`;
             };
-            const absBlock = (absId) => `<w:abstractNum w:abstractNumId="${absId}"><w:multiLevelType w:val="hybridMultilevel"/>${lvl(0,'upperLetter','%1.')}${lvl(1,'decimal','%2.')}${lvl(2,'lowerLetter','%3.')}${lvl(3,'decimal','%4)')}${lvl(4,'lowerLetter','%5)')}</w:abstractNum>`;
+            const absBlock = absId => `<w:abstractNum w:abstractNumId="${absId}"><w:multiLevelType w:val="hybridMultilevel"/>${lvl(0,'upperLetter','%1.')}${lvl(1,'decimal','%2.')}${lvl(2,'lowerLetter','%3.')}${lvl(3,'decimal','%4)')}${lvl(4,'lowerLetter','%5)')}</w:abstractNum>`;
             const numBlock = (numId, absId) => `<w:num w:numId="${numId}"><w:abstractNumId w:val="${absId}"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`;
 
             return {
